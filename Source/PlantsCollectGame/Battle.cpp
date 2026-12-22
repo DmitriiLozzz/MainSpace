@@ -4,8 +4,7 @@
 
 namespace
 {
-	constexpr float PopupSeconds = 1.2f;
-	constexpr float EnemyStepSeconds = 0.6f;
+	constexpr float EnemyStepSeconds = 0.45f;
 	constexpr int32 DroughtTurn = 12;
 	constexpr int32 MaxMinions = 3;
 
@@ -171,7 +170,31 @@ void FBattle::Start(const FGardenState& State, const TArray<int32>& Squad, int32
 		Say(FString::Printf(TEXT("%s. Ваш ход"), BiomeName(Stage)));
 	}
 	StartTeamTurn(true);
-	Focus(0);
+	SelectStrongest();
+}
+
+void FBattle::SelectStrongest()
+{
+	if (Phase != EBattlePhase::Player)
+	{
+		return;
+	}
+	int32 Best = INDEX_NONE;
+	int32 BestStrength = 0;
+	for (int32 Index = 0; Index < Units.Num(); ++Index)
+	{
+		const FBattleUnit& Unit = Units[Index];
+		// Sleeping plants are chosen only if nobody else is left.
+		const int32 Strength = Unit.Attack * Unit.MaxHealth * (Unit.bActed ? 1 : 100);
+		if (Unit.bPlayer && Unit.IsAlive() && Strength > BestStrength)
+		{
+			Best = Index;
+			BestStrength = Strength;
+		}
+	}
+	Selected = Best;
+	SelectedAbility = INDEX_NONE;
+	Focus(Best);
 }
 
 void FBattle::BuildBoard(const TArray<int32>& Reserved)
@@ -388,6 +411,42 @@ void FBattle::Cheer(int32 Amount, const TCHAR* Reason)
 	Say(FString::Printf(TEXT("Публика: %s! +%d монет"), Reason, Amount));
 }
 
+int32 FBattle::StepCost(const FBattleUnit& Unit, int32 From, int32 To) const
+{
+	const bool bSlow = Cells[To].Tile == EBattleTile::Swamp && Unit.Element != EPlantElement::Water && !Unit.Has(PlantAbility::BogStep);
+	const bool bClimb = Arena.Cells[To].Height > Arena.Cells[From].Height;
+	return bSlow || bClimb ? 2 : 1;
+}
+
+TArray<int32> FBattle::WalkPath(int32 Unit, int32 Cell) const
+{
+	const FBattleUnit& Mover = Units[Unit];
+	const TArray<int32> Cost = Reach(Unit);
+	TArray<int32> Backwards;
+	int32 Current = Cell;
+	while (Current != Mover.Cell && Current != INDEX_NONE)
+	{
+		Backwards.Add(Current);
+		int32 Previous = INDEX_NONE;
+		for (const int32 Next : Arena.Cells[Current].Next)
+		{
+			const bool bPassable = Next != INDEX_NONE && Cost[Next] >= 0
+				&& (Next == Mover.Cell || !(StopsWalking(Next) || (IsTrap(Next) && !Mover.Has(PlantAbility::BogStep))));
+			if (bPassable && Cost[Next] + StepCost(Mover, Next, Current) == Cost[Current])
+			{
+				Previous = Next;
+			}
+		}
+		Current = Previous;
+	}
+	TArray<int32> Path;
+	for (int32 Index = Backwards.Num() - 1; Index >= 0; --Index)
+	{
+		Path.Add(Backwards[Index]);
+	}
+	return Path;
+}
+
 TArray<int32> FBattle::Reach(int32 Unit) const
 {
 	TArray<int32> Cost;
@@ -431,9 +490,7 @@ TArray<int32> FBattle::Reach(int32 Unit) const
 				{
 					continue;
 				}
-				const bool bSlow = Cells[Next].Tile == EBattleTile::Swamp && Mover.Element != EPlantElement::Water && !bBogStep;
-				const bool bClimb = Arena.Cells[Next].Height > Arena.Cells[Cell].Height;
-				const int32 Total = Cost[Cell] + (bSlow || bClimb ? 2 : 1);
+				const int32 Total = Cost[Cell] + StepCost(Mover, Cell, Next);
 				if (Total <= Mover.Move && (Cost[Next] < 0 || Total < Cost[Next]))
 				{
 					Cost[Next] = Total;
@@ -540,8 +597,24 @@ bool FBattle::IsValidTarget(int32 Unit, int32 From, int32 Slot, int32 Cell) cons
 
 void FBattle::Popup(int32 Cell, const FString& Text)
 {
-	Cells[Cell].Popup = Text;
-	Cells[Cell].PopupTime = PopupSeconds;
+	Emit(EBattleEvent::Text, INDEX_NONE, Cell, 0, Text);
+}
+
+void FBattle::Emit(EBattleEvent Kind, int32 Unit, int32 Cell, int32 Amount, const FString& Text)
+{
+	FBattleEvent Event;
+	Event.Kind = Kind;
+	Event.Unit = Unit;
+	Event.Cell = Cell;
+	Event.Amount = Amount;
+	Event.Text = Text;
+	Events.Add(Event);
+}
+
+void FBattle::SetTile(int32 Cell, EBattleTile Tile)
+{
+	Cells[Cell].Tile = Tile;
+	Emit(EBattleEvent::Tile, INDEX_NONE, Cell, static_cast<int32>(Tile));
 }
 
 void FBattle::Say(const FString& Text)
@@ -560,7 +633,7 @@ void FBattle::HealUnit(int32 Unit, int32 Amount)
 	if (Target.IsAlive() && Healed > 0)
 	{
 		Target.Health += Healed;
-		Popup(Target.Cell, FString::Printf(TEXT("+%d"), Healed));
+		Emit(EBattleEvent::Health, Unit, Target.Cell, Target.Health, FString::Printf(TEXT("+%d"), Healed));
 	}
 }
 
@@ -579,7 +652,7 @@ int32 FBattle::Hurt(int32 Target, int32 Amount, int32 Attacker)
 	Victim.Shield -= Absorbed;
 	const int32 Dealt = FMath::Min(Victim.Health, Amount - Absorbed);
 	Victim.Health -= Dealt;
-	Popup(Victim.Cell, Dealt > 0 ? FString::Printf(TEXT("-%d"), Dealt) : FString(TEXT("щит")));
+	Emit(EBattleEvent::Health, Target, Victim.Cell, Victim.Health, Dealt > 0 ? FString::Printf(TEXT("-%d"), Dealt) : FString(TEXT("щит")));
 
 	if (Victim.Health <= 0)
 	{
@@ -587,6 +660,7 @@ int32 FBattle::Hurt(int32 Target, int32 Amount, int32 Attacker)
 		{
 			Victim.bSecondWindUsed = true;
 			Victim.Health = 1;
+			Emit(EBattleEvent::Health, Target, Victim.Cell, 1, TEXT("жив!"));
 			Say(FString::Printf(TEXT("%s: второе дыхание!"), *Victim.Name));
 		}
 		else
@@ -633,9 +707,9 @@ void FBattle::Explode(int32 Cell)
 {
 	if (Cells[Cell].Tile == EBattleTile::Bomb)
 	{
-		Cells[Cell].Tile = EBattleTile::Ground;
+		SetTile(Cell, EBattleTile::Ground);
 	}
-	Popup(Cell, TEXT("БУМ!"));
+	Emit(EBattleEvent::Blast, INDEX_NONE, Cell, 0, TEXT("БУМ!"));
 	const int32 Amount = 20 + 2 * Stage;
 	for (int32 Index = 0; Index < Units.Num(); ++Index)
 	{
@@ -656,10 +730,10 @@ void FBattle::Explode(int32 Cell)
 void FBattle::EnterCell(int32 Unit)
 {
 	FBattleUnit& Mover = Units[Unit];
-	FBattleCell& Cell = Cells[Mover.Cell];
-	if (Cell.Tile == EBattleTile::Seed)
+	const EBattleTile Tile = Cells[Mover.Cell].Tile;
+	if (Tile == EBattleTile::Seed)
 	{
-		Cell.Tile = EBattleTile::Ground;
+		SetTile(Mover.Cell, EBattleTile::Ground);
 		if (Mover.bPlayer)
 		{
 			FGardenSeed Seed;
@@ -677,25 +751,24 @@ void FBattle::EnterCell(int32 Unit)
 	if (StopsWalking(Mover.Cell))
 	{
 		const int32 Exit = Landing(Unit, Mover.Cell);
-		if (Cell.Tile == EBattleTile::Wormhole && Mover.Boss == EBossKind::None && Mover.History.Num() > 0)
+		if (Tile == EBattleTile::Wormhole && Mover.Boss == EBossKind::None && Mover.History.Num() > 0)
 		{
-			Cell.Tile = EBattleTile::Ground;
+			SetTile(Mover.Cell, EBattleTile::Ground);
 			Mover.Health = Mover.History[FMath::Max(0, Mover.History.Num() - 3)].Health;
 			Mover.Poison = 0;
+			Emit(EBattleEvent::Warp, Unit, Exit);
+			Emit(EBattleEvent::Health, Unit, Exit, Mover.Health, TEXT("назад!"));
 			Say(FString::Printf(TEXT("%s: унесло в прошлое"), *Mover.Name));
 			Mover.Cell = Exit;
-			++Mover.Warps;
-			Popup(Exit, TEXT("назад!"));
 		}
 		else if (Exit != Mover.Cell)
 		{
-			Popup(Mover.Cell, TEXT("вжух"));
 			Mover.Cell = Exit;
-			++Mover.Warps;
+			Emit(EBattleEvent::Warp, Unit, Exit);
 			Popup(Exit, TEXT("прыг!"));
 			Say(FString::Printf(TEXT("%s: прыжок через портал"), *Mover.Name));
 		}
-		else if (Cell.Tile == EBattleTile::Portal)
+		else if (Tile == EBattleTile::Portal)
 		{
 			Say(TEXT("Портал занят с другой стороны"));
 		}
@@ -705,17 +778,17 @@ void FBattle::EnterCell(int32 Unit)
 	{
 		return;
 	}
-	if (Cell.Tile == EBattleTile::Thorns)
+	if (Tile == EBattleTile::Thorns)
 	{
 		Hurt(Unit, 9 + Stage, INDEX_NONE);
 	}
-	else if (Cell.Tile == EBattleTile::Spores)
+	else if (Tile == EBattleTile::Spores)
 	{
-		Cell.Tile = EBattleTile::Ground;
+		SetTile(Mover.Cell, EBattleTile::Ground);
 		Mover.Poison = FMath::Max(Mover.Poison, 3);
 		Popup(Mover.Cell, TEXT("яд"));
 	}
-	else if (Cell.Tile == EBattleTile::Bomb)
+	else if (Tile == EBattleTile::Bomb)
 	{
 		Explode(Mover.Cell);
 	}
@@ -723,6 +796,8 @@ void FBattle::EnterCell(int32 Unit)
 
 void FBattle::MoveTo(int32 Unit, int32 Cell)
 {
+	// The path has to be found before the move is spent.
+	const TArray<int32> Path = WalkPath(Unit, Cell);
 	Units[Unit].bMoved = true;
 	const int32 From = Units[Unit].Cell;
 	if (From == Cell)
@@ -732,9 +807,13 @@ void FBattle::MoveTo(int32 Unit, int32 Cell)
 	Units[Unit].Cell = Cell;
 	if (Cells[From].Tile == EBattleTile::Portal && Cells[Cell].Tile == EBattleTile::Portal)
 	{
-		++Units[Unit].Warps;
+		Emit(EBattleEvent::Warp, Unit, Cell);
 		Popup(Cell, TEXT("прыг!"));
 		return;
+	}
+	for (const int32 Step : Path)
+	{
+		Emit(EBattleEvent::Walk, Unit, Step);
 	}
 	EnterCell(Unit);
 }
@@ -782,6 +861,7 @@ void FBattle::PushUnit(int32 Unit, int32 Source, int32 Amount)
 		const int32 Fall = Arena.Cells[Cell].Height - Arena.Cells[Next].Height;
 		Previous = Cell;
 		Units[Unit].Cell = Next;
+		Emit(EBattleEvent::Walk, Unit, Next);
 		EnterCell(Unit);
 		if (bWarp)
 		{
@@ -807,6 +887,7 @@ void FBattle::Use(int32 Unit, int32 Slot, int32 Cell)
 	const float Attack = static_cast<float>(Units[Unit].Attack);
 
 	Units[Unit].bActed = true;
+	Emit(EBattleEvent::Act, Unit, Cell, bBasic ? INDEX_NONE : Units[Unit].Abilities[Slot].Id);
 	if (!bBasic)
 	{
 		Units[Unit].Abilities[Slot].Cooldown = Info.Cooldown;
@@ -1049,6 +1130,13 @@ void FBattle::EndTurn()
 	}
 	if (bBlast)
 	{
+		for (int32 Index = 0; Index < Cells.Num(); ++Index)
+		{
+			if (Cells[Index].bMarked)
+			{
+				Emit(EBattleEvent::Blast, INDEX_NONE, Index);
+			}
+		}
 		for (int32 Index = 0; Index < Units.Num(); ++Index)
 		{
 			if (Cells[Units[Index].Cell].bMarked && Units[Index].Boss == EBossKind::None)
@@ -1056,16 +1144,9 @@ void FBattle::EndTurn()
 				Hurt(Index, 24 + 3 * Stage, INDEX_NONE);
 			}
 		}
-		for (int32 Index = 0; Index < Arena.Num(); ++Index)
+		for (FBattleCell& Cell : Cells)
 		{
-			if (Cells[Index].bMarked)
-			{
-				Cells[Index].bMarked = false;
-				if (UnitAt(Index) == INDEX_NONE)
-				{
-					Popup(Index, TEXT("БУМ!"));
-				}
-			}
+			Cell.bMarked = false;
 		}
 		CheckEnd();
 	}
@@ -1086,10 +1167,6 @@ void FBattle::Retreat()
 
 void FBattle::Tick(float DeltaTime)
 {
-	for (FBattleCell& Cell : Cells)
-	{
-		Cell.PopupTime = FMath::Max(0.f, Cell.PopupTime - DeltaTime);
-	}
 	if (Phase == EBattlePhase::Enemy)
 	{
 		EnemyDelay -= DeltaTime;
@@ -1150,14 +1227,7 @@ bool FBattle::StepEnemy()
 		Say(TEXT("Началась засуха: все теряют здоровье!"));
 	}
 	StartTeamTurn(true);
-	for (int32 Index = 0; Index < Units.Num(); ++Index)
-	{
-		if (Units[Index].bPlayer && Units[Index].IsAlive())
-		{
-			Focus(Index);
-			break;
-		}
-	}
+	SelectStrongest();
 	return false;
 }
 

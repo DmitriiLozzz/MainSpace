@@ -26,13 +26,41 @@ struct FArenaUnitVisual
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Head;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Crown;
 
+	// Shown state: follows the played events, not the rules.
+	int32 Cell = 0;
+	int32 Health = 0;
 	FVector Position = FVector::ZeroVector;
 	FQuat Rotation = FQuat::Identity;
-	double Scale = 1.0;
+	double Scale = 0.0;
 	double Punch = 0.0;
-	int32 LastHealth = 0;
-	int32 LastWarps = 0;
-	bool bLastActed = false;
+};
+
+/** A short-lived translucent ball: a projectile, a flash or a spark. */
+USTRUCT()
+struct FArenaEffect
+{
+	GENERATED_BODY()
+
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Part;
+
+	FVector Start = FVector::ZeroVector;
+	FVector End = FVector::ZeroVector;
+	double StartSize = 0.2;
+	double EndSize = 0.2;
+	double Time = 0.0;
+	double Duration = 0.3;
+	FLinearColor Color = FLinearColor::White;
+};
+
+/** Text flying up from a cell. */
+struct FArenaFloat
+{
+	FVector Point = FVector::ZeroVector;
+	FString Text;
+	FLinearColor Color = FLinearColor::White;
+	double Time = 0.0;
+
+	static constexpr double Duration = 1.1;
 };
 
 /**
@@ -51,12 +79,15 @@ public:
 
 	const FBattle* GetBattle() const;
 
+	/** True while events of the battle are still being played. */
+	bool IsBusy() const;
+
 	void Zoom(double Steps);
 
 	/** Turns the arena to a unit until the battle asks to show another one. */
 	void ShowUnit(int32 Unit) { Followed = Unit; }
 
-	/** Moves the arena away from the interface panel: screen shift to the left and up, as a share of the distance. */
+	/** Moves the arena away from the interface panel: screen shift to the left and up, as a share of the screen width. */
 	void SetViewOffset(const FVector2D& Offset) { ViewOffset = Offset; }
 
 	/** The most sensible cell under a world ray, or INDEX_NONE: X-ray walls do not block what is behind them. */
@@ -64,6 +95,8 @@ public:
 
 	FVector GetCellPoint(int32 Cell, double Lift) const;
 	FVector GetUnitPoint(int32 Unit, double Lift) const;
+	int32 GetShownHealth(int32 Unit) const { return Visuals.IsValidIndex(Unit) ? Visuals[Unit].Health : 0; }
+	const TArray<FArenaFloat>& GetFloats() const { return Floats; }
 
 	/** Damage the selected action would deal to a cell, 0 if none. */
 	int32 GetPreview(int32 Cell) const { return Previews.IsValidIndex(Cell) ? Previews[Cell] : 0; }
@@ -74,7 +107,14 @@ protected:
 private:
 	void Rebuild(const FBattle& Battle);
 	void Clear();
+	void ShowTile(int32 Cell, EBattleTile Tile);
 	void UpdateTiles(const FBattle& Battle);
+	void PlayEvents(const FBattle& Battle, float DeltaSeconds);
+	double BeginEvent(const FBattle& Battle, const FBattleEvent& Event);
+	void FinishEvent(const FBattleEvent& Event);
+	void UpdateEffects(float DeltaSeconds);
+	void AddEffect(const FVector& Start, const FVector& End, double StartSize, double EndSize, double Duration, const FLinearColor& Color);
+	void AddBurst(const FBattle& Battle, int32 Cell, double Size, const FLinearColor& Color, int32 Sparks);
 	void UpdateUnits(const FBattle& Battle, float DeltaSeconds);
 	void UpdateCamera(const FBattle& Battle, float DeltaSeconds);
 	void TurnTo(const FBattle& Battle, int32 Cell);
@@ -101,12 +141,19 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Props;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Scenery;
 	UPROPERTY() TArray<FArenaUnitVisual> Visuals;
+	UPROPERTY() TArray<FArenaEffect> Effects;
 
 	TWeakObjectPtr<UGardenSubsystem> Garden;
 	TArray<EBattleTile> ShownTiles;
 	TArray<int32> Previews;
 	TArray<bool> Highlighted;	// Cells the player can act on now.
 	TArray<bool> XRay;
+
+	TArray<FArenaFloat> Floats;
+	int32 CurrentEvent = 0;
+	bool bEventStarted = false;
+	double EventTime = 0.0;
+	double EventDuration = 0.0;
 
 	int32 BuiltSerial = 0;
 	int32 SeenFocus = 0;

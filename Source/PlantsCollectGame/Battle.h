@@ -77,7 +77,6 @@ struct FBattleUnit
 	bool bActed = false;
 	bool bSecondWindUsed = false;
 	bool bEnraged = false;
-	int32 Warps = 0;	// Grows with every portal or wormhole jump.
 
 	bool IsAlive() const { return Health > 0; }
 	bool Has(int32 AbilityId) const;
@@ -87,8 +86,27 @@ struct FBattleCell
 {
 	EBattleTile Tile = EBattleTile::Ground;
 	bool bMarked = false;	// Will explode at the start of the next enemy turn.
-	FString Popup;
-	float PopupTime = 0.f;
+};
+
+enum class EBattleEvent : uint8
+{
+	Walk,	// Unit steps or is thrown to Cell.
+	Warp,	// Unit jumps to Cell.
+	Act,	// Unit uses an ability on Cell. Amount is the ability id, INDEX_NONE for the basic attack.
+	Health,	// Unit now has Amount health, Text tells the change.
+	Blast,	// Something explodes at Cell.
+	Tile,	// Cell now has tile Amount.
+	Text	// Text appears over Cell.
+};
+
+/** The rules act at once and write down what happened, the arena plays it back in order. */
+struct FBattleEvent
+{
+	EBattleEvent Kind = EBattleEvent::Text;
+	int32 Unit = INDEX_NONE;
+	int32 Cell = INDEX_NONE;
+	int32 Amount = 0;
+	FString Text;
 };
 
 /** One turn-based fight on the surface of an arena. Pure rules without engine objects. */
@@ -100,6 +118,7 @@ struct FBattle
 	TArray<FBattleCell> Cells;	// Same indices as Arena.Cells.
 	TArray<FBattleUnit> Units;
 	TArray<FString> Log;
+	TArray<FBattleEvent> Events;
 	TArray<FGardenSeed> FoundSeeds;
 
 	/** Victory reward: the player opens one of three pods. */
@@ -127,7 +146,7 @@ struct FBattle
 	void EndTurn();
 	void Retreat();
 
-	/** Advances popups and plays enemy moves one by one. */
+	/** Plays enemy moves one by one. Call only when the previous events have been shown. */
 	void Tick(float DeltaTime);
 
 	// Queries.
@@ -179,6 +198,12 @@ private:
 	float ScoreAction(int32 Unit, int32 From, int32 Slot, int32 Cell) const;
 	float ScorePosition(int32 Unit, int32 Cell) const;
 
+	int32 StepCost(const FBattleUnit& Unit, int32 From, int32 To) const;
+	TArray<int32> WalkPath(int32 Unit, int32 Cell) const;
+	void SelectStrongest();
+
+	void Emit(EBattleEvent Kind, int32 Unit, int32 Cell, int32 Amount = 0, const FString& Text = FString());
+	void SetTile(int32 Cell, EBattleTile Tile);
 	void MoveTo(int32 Unit, int32 Cell);
 	void EnterCell(int32 Unit);
 	void Use(int32 Unit, int32 Slot, int32 Cell);

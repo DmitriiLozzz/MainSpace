@@ -27,6 +27,7 @@ private:
 	const FBattle* GetBattle() const;
 	const FBattleUnit* GetUnit(int32 Cell) const;
 	const FBattleUnit* GetSelected() const;
+	bool IsBusy() const;
 	void ClickCell(int32 Cell);
 	void ShowNextEnemy();
 

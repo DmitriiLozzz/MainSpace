@@ -102,16 +102,26 @@ void SBattleWidget::Tick(const FGeometry& AllottedGeometry, const double InCurre
 	bLandscape = AllottedGeometry.GetLocalSize().X >= AllottedGeometry.GetLocalSize().Y;
 	if (AArenaActor* Arena = ArenaPtr.Get())
 	{
-		Arena->SetViewOffset(bLandscape ? FVector2D(0.13, 0.0) : FVector2D(0.0, 0.2));
+		Arena->SetViewOffset(bLandscape ? FVector2D(0.14, 0.0) : FVector2D(0.0, 0.42));
 	}
-	if (UGardenSubsystem* Garden = GardenPtr.Get())
+	UGardenSubsystem* Garden = GardenPtr.Get();
+	if (Garden && !IsBusy())
 	{
 		Garden->TickBattle(InDeltaTime);
 	}
 }
 
+bool SBattleWidget::IsBusy() const
+{
+	return ArenaPtr.IsValid() && ArenaPtr->IsBusy();
+}
+
 void SBattleWidget::ClickCell(int32 Cell)
 {
+	if (IsBusy())
+	{
+		return;
+	}
 	InspectedCell = Cell;
 	if (UGardenSubsystem* Garden = GardenPtr.Get())
 	{
@@ -219,7 +229,7 @@ TSharedRef<SWidget> SBattleWidget::MakeAbility(int32 Slot)
 	const TAttribute<bool> Enabled = TAttribute<bool>::CreateLambda([this, Slot]()
 	{
 		const FBattleUnit* Unit = GetSelected();
-		return Unit && !Unit->bActed && Unit->Abilities.IsValidIndex(Slot) && Unit->Abilities[Slot].Cooldown == 0
+		return Unit && !IsBusy() && !Unit->bActed && Unit->Abilities.IsValidIndex(Slot) && Unit->Abilities[Slot].Cooldown == 0
 			&& PlantCatalog::Ability(Unit->Abilities[Slot].Id).Target != EAbilityTarget::Passive;
 	});
 
@@ -300,7 +310,7 @@ TSharedRef<SWidget> SBattleWidget::MakePanel()
 	const TAttribute<bool> PlayerTurn = TAttribute<bool>::CreateLambda([this]()
 	{
 		const FBattle* Battle = GetBattle();
-		return Battle && Battle->Phase == EBattlePhase::Player;
+		return Battle && Battle->Phase == EBattlePhase::Player && !IsBusy();
 	});
 	const TAttribute<FSlateColor> ResultColor = TAttribute<FSlateColor>::CreateLambda([this]()
 	{
@@ -364,7 +374,7 @@ TSharedRef<SWidget> SBattleWidget::MakePanel()
 
 	const TSharedRef<SWidget> ResultControls =
 		SNew(SVerticalBox)
-		.Visibility(ShowWhen([](const FBattle& Battle) { return Battle.IsOver(); }))
+		.Visibility(ShowWhen([this](const FBattle& Battle) { return Battle.IsOver() && !IsBusy(); }))
 		+ SVerticalBox::Slot().AutoHeight()[PrototypeUi::Text(Dynamic(&SBattleWidget::ResultText), 30, ResultColor)]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 10.f)
 		[

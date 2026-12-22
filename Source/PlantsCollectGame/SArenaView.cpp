@@ -117,7 +117,8 @@ int32 SArenaView::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeome
 	for (int32 Index = 0; Index < Battle->Units.Num(); ++Index)
 	{
 		const FBattleUnit& Unit = Battle->Units[Index];
-		if (!Unit.IsAlive())
+		const int32 Health = ArenaPtr->GetShownHealth(Index);
+		if (Health <= 0)
 		{
 			continue;
 		}
@@ -148,31 +149,28 @@ int32 SArenaView::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeome
 
 		const FVector2D BarSize(90.0, 8.0);
 		const FVector2D BarPlace = Place - FVector2D(BarSize.X / 2.0, 0.0);
-		const double Share = static_cast<double>(Unit.Health) / Unit.MaxHealth;
+		const double Share = static_cast<double>(Health) / Unit.MaxHealth;
 		DrawBox(BarPlace, BarSize, FLinearColor(0.f, 0.f, 0.f, 0.8f), LayerId + 1);
 		DrawBox(BarPlace, FVector2D(BarSize.X * Share, BarSize.Y), Team, LayerId + 2);
 	}
 
 	for (int32 Cell = 0; Cell < Battle->Cells.Num(); ++Cell)
 	{
-		const FBattleCell& Source = Battle->Cells[Cell];
 		const int32 Preview = ArenaPtr->GetPreview(Cell);
-		if (Source.PopupTime <= 0.f && Preview == 0)
-		{
-			continue;
-		}
 		FVector2D Place;
-		// Popups float up while they fade.
-		if (Project(AllottedGeometry, ArenaPtr->GetCellPoint(Cell, 60.0 + (Source.PopupTime > 0.f ? 50.0 * (1.2 - Source.PopupTime) : 0.0)), Place))
+		if (Preview > 0 && Project(AllottedGeometry, ArenaPtr->GetCellPoint(Cell, 60.0), Place))
 		{
-			if (Source.PopupTime > 0.f)
-			{
-				DrawCentered(Place, Source.Popup, 26, FLinearColor(1.f, 0.85f, 0.1f));
-			}
-			else
-			{
-				DrawCentered(Place, FString::Printf(TEXT("-%d"), Preview), 18, FLinearColor(1.f, 0.7f, 0.6f));
-			}
+			DrawCentered(Place, FString::Printf(TEXT("-%d"), Preview), 18, FLinearColor(1.f, 0.7f, 0.6f));
+		}
+	}
+	for (const FArenaFloat& Float : ArenaPtr->GetFloats())
+	{
+		FVector2D Place;
+		if (Project(AllottedGeometry, Float.Point, Place))
+		{
+			// Straight up on the screen, whatever wall the text started from.
+			const double Progress = Float.Time / FArenaFloat::Duration;
+			DrawCentered(Place - FVector2D(0.0, 70.0 * Progress), Float.Text, 26, Float.Color);
 		}
 	}
 	return LayerId + 3;

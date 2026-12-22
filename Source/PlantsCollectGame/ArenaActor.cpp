@@ -21,7 +21,13 @@ namespace
 {
 	constexpr double PrimitiveSize = 100.0;	// Engine primitives are 100 units across.
 	constexpr double TurnSpeed = 4.0;
-	constexpr double WalkSpeed = 9.0;
+	constexpr double GrowSpeed = 9.0;
+	constexpr double HeadHeight = 62.0;
+	constexpr double TraceLength = 80000.0;
+
+	// A narrow lens from far away looks almost orthographic, yet keeps the usual perspective rendering.
+	constexpr double FieldOfView = 12.0;
+	constexpr double StarDistance = 60000.0;
 
 	FLinearColor TileColor(EBattleTile Tile)
 	{
@@ -66,6 +72,23 @@ namespace
 		}
 	}
 
+	FLinearColor AbilityColor(int32 Id)
+	{
+		if (Id == INDEX_NONE)
+		{
+			return FLinearColor(1.f, 0.95f, 0.7f);
+		}
+		const FAbilityInfo& Info = PlantCatalog::Ability(Id);
+		return Info.bRefresh ? FLinearColor(1.f, 0.8f, 0.1f)
+			: Info.Heal > 0.f ? FLinearColor(0.1f, 1.f, 0.3f)
+			: Info.Shield > 0.f ? FLinearColor(0.2f, 0.7f, 1.f)
+			: Info.Poison > 0 ? FLinearColor(0.5f, 1.f, 0.05f)
+			: Info.Sleep > 0 ? FLinearColor(0.6f, 0.3f, 1.f)
+			: Info.Root > 0 ? FLinearColor(0.4f, 0.9f, 1.f)
+			: Info.Push != 0 ? FLinearColor(0.2f, 0.8f, 0.2f)
+			: FLinearColor(1.f, 0.45f, 0.05f);
+	}
+
 	FLinearColor ElementColor(EPlantElement Element)
 	{
 		switch (Element)
@@ -86,7 +109,7 @@ AArenaActor::AArenaActor()
 
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
 	Camera->SetupAttachment(RootComponent);
-	Camera->SetFieldOfView(50.f);
+	Camera->SetFieldOfView(static_cast<float>(FieldOfView));
 	Camera->bConstrainAspectRatio = false;
 	// Fixed exposure: the arena hangs in black space.
 	Camera->PostProcessSettings.bOverride_AutoExposureMinBrightness = true;
@@ -199,6 +222,12 @@ void AArenaActor::Clear()
 		Visual.Crown->DestroyComponent();
 		Visual.Pivot->DestroyComponent();
 	}
+	for (const FArenaEffect& Effect : Effects)
+	{
+		Effect.Part->DestroyComponent();
+	}
+	Effects.Empty();
+	Floats.Empty();
 	Tiles.Empty();
 	Props.Empty();
 	Scenery.Empty();
@@ -221,15 +250,16 @@ void AArenaActor::Rebuild(const FBattle& Battle)
 		Props.Add(AddPart(CubeMesh, RootComponent, FTransform(Rotation, Cell.Position), FLinearColor::White, false));
 		ShownTiles.Add(EBattleTile::Ground);
 		XRay.Add(false);
-		Props.Last()->SetVisibility(false);
+		ShowTile(Tiles.Num() - 1, Battle.Cells[Tiles.Num() - 1].Tile);
 	}
 
 	// The stars hang on the camera: it is the arena that turns, not the viewer.
 	FRandomStream Random(Battle.Stage);
 	for (int32 Star = 0; Star < 90; ++Star)
 	{
-		const FVector Place(7000.0, Random.FRandRange(-4500.f, 4500.f), Random.FRandRange(-4500.f, 4500.f));
-		const FVector Scale(Random.FRandRange(0.1f, 0.4f));
+		// Spread over the narrow view with a margin.
+		const FVector Place(StarDistance, Random.FRandRange(-9000.f, 9000.f), Random.FRandRange(-9000.f, 9000.f));
+		const FVector Scale(Random.FRandRange(0.3f, 1.f));
 		Scenery.Add(AddPart(SphereMesh, Camera, FTransform(FQuat::Identity, Place, Scale), FLinearColor(0.8f, 0.85f, 1.f), false));
 	}
 
@@ -242,7 +272,10 @@ void AArenaActor::Rebuild(const FBattle& Battle)
 	{
 		Player->SetViewTarget(this);
 	}
-	Distance = Battle.Arena.Radius * 4.6 + 150.0;
+	// Fit the arena with a margin.
+	Distance = (Battle.Arena.Radius * 1.25 + 60.0) / FMath::Tan(FMath::DegreesToRadians(FieldOfView * 9.0 / 16.0 / 2.0));
+	CurrentEvent = Battle.Events.Num();
+	bEventStarted = false;
 	BuiltSerial = Garden->GetBattleSerial();
 	SeenFocus = Battle.FocusSerial;
 	Followed = Battle.FocusUnit;
@@ -263,10 +296,10 @@ void AArenaActor::AddUnit(const FBattle& Battle, int32 Unit)
 	const FArenaCell& Cell = Battle.Arena.Cells[Source.Cell];
 
 	FArenaUnitVisual Visual;
+	Visual.Cell = Source.Cell;
+	Visual.Health = Source.Health;
 	Visual.Position = Cell.Position;
 	Visual.Rotation = CellRotation(Cell);
-	Visual.LastHealth = Source.Health;
-	Visual.LastWarps = Source.Warps;
 
 	USceneComponent* Pivot = NewObject<USceneComponent>(this);
 	Pivot->SetMobility(EComponentMobility::Movable);
@@ -282,7 +315,7 @@ void AArenaActor::AddUnit(const FBattle& Battle, int32 Unit)
 	const FLinearColor Team = Source.bPlayer ? FLinearColor(0.05f, 1.f, 0.15f) : FLinearColor(1.f, 0.04f, 0.04f);
 	Visual.Base = AddPart(CylinderMesh, Pivot, FTransform(FQuat::Identity, FVector(0.0, 0.0, 6.0), FVector(0.7, 0.7, 0.12)), Team, true);
 	Visual.Stem = AddPart(CylinderMesh, Pivot, FTransform(FQuat::Identity, FVector(0.0, 0.0, 25.0), FVector(0.12, 0.12, 0.4)), FLinearColor(0.05f, 0.4f, 0.05f), true);
-	Visual.Head = AddPart(HeadMesh, Pivot, FTransform(FQuat::Identity, FVector(0.0, 0.0, 62.0), FVector(0.42)), ElementColor(Source.Element), true);
+	Visual.Head = AddPart(HeadMesh, Pivot, FTransform(FQuat::Identity, FVector(0.0, 0.0, HeadHeight), FVector(0.42)), ElementColor(Source.Element), true);
 	Visual.Crown = AddPart(SphereMesh, Pivot, FTransform(FQuat::Identity, FVector(0.0, 0.0, 92.0), FVector(0.16)), PrototypeUi::RarityTextColor(Source.Rarity), false);
 	Visuals.Add(Visual);
 }
@@ -299,14 +332,32 @@ void AArenaActor::Tick(float DeltaSeconds)
 	{
 		Rebuild(*Battle);
 	}
+	PlayEvents(*Battle, DeltaSeconds);
 	UpdateCamera(*Battle, DeltaSeconds);
 	UpdateTiles(*Battle);
 	UpdateUnits(*Battle, DeltaSeconds);
+	UpdateEffects(DeltaSeconds);
+}
+
+void AArenaActor::ShowTile(int32 Cell, EBattleTile Tile)
+{
+	ShownTiles[Cell] = Tile;
+	UStaticMeshComponent* Prop = Props[Cell];
+	const bool bShow = !PropScale(Tile).IsZero();
+	Prop->SetVisibility(bShow);
+	if (bShow)
+	{
+		Prop->SetStaticMesh(Tile == EBattleTile::Rock ? CubeMesh
+			: Tile == EBattleTile::Thorns ? ConeMesh
+			: Tile == EBattleTile::Portal || Tile == EBattleTile::Spores ? CylinderMesh
+			: SphereMesh);
+		Paint(Prop, PropColor(Tile), 0.4f);
+	}
 }
 
 void AArenaActor::UpdateTiles(const FBattle& Battle)
 {
-	const bool bInput = Battle.Phase == EBattlePhase::Player && Battle.Units.IsValidIndex(Battle.Selected);
+	const bool bInput = !IsBusy() && Battle.Phase == EBattlePhase::Player && Battle.Units.IsValidIndex(Battle.Selected);
 	const FBattleUnit* Selected = bInput ? &Battle.Units[Battle.Selected] : nullptr;
 	const TArray<int32> Cost = Selected ? Battle.Reach(Battle.Selected) : TArray<int32>();
 	const double Time = GetWorld()->GetTimeSeconds();
@@ -315,7 +366,7 @@ void AArenaActor::UpdateTiles(const FBattle& Battle)
 
 	for (int32 Cell = 0; Cell < Tiles.Num(); ++Cell)
 	{
-		const EBattleTile Tile = Battle.Cells[Cell].Tile;
+		const EBattleTile Tile = ShownTiles[Cell];
 		FLinearColor Color = TileColor(Tile);
 		if (Battle.Cells[Cell].bMarked)
 		{
@@ -358,20 +409,6 @@ void AArenaActor::UpdateTiles(const FBattle& Battle)
 		}
 		Paint(Tiles[Cell], Color, Highlighted[Cell] || Battle.Cells[Cell].bMarked ? 0.4f : 0.15f);
 
-		if (ShownTiles[Cell] != Tile)
-		{
-			ShownTiles[Cell] = Tile;
-			const bool bShow = !PropScale(Tile).IsZero();
-			Prop->SetVisibility(bShow);
-			if (bShow)
-			{
-				Prop->SetStaticMesh(Tile == EBattleTile::Rock ? CubeMesh
-					: Tile == EBattleTile::Thorns ? ConeMesh
-					: Tile == EBattleTile::Portal || Tile == EBattleTile::Spores ? CylinderMesh
-					: SphereMesh);
-				Paint(Prop, PropColor(Tile), 0.4f);
-			}
-		}
 		if (Prop->IsVisible())
 		{
 			const FVector Scale = PropScale(Tile);
@@ -382,47 +419,235 @@ void AArenaActor::UpdateTiles(const FBattle& Battle)
 	}
 }
 
-void AArenaActor::UpdateUnits(const FBattle& Battle, float DeltaSeconds)
+bool AArenaActor::IsBusy() const
+{
+	const FBattle* Battle = GetBattle();
+	return Battle && BuiltSerial == Garden->GetBattleSerial() && CurrentEvent < Battle->Events.Num();
+}
+
+void AArenaActor::PlayEvents(const FBattle& Battle, float DeltaSeconds)
 {
 	while (Visuals.Num() < Battle.Units.Num())
 	{
 		AddUnit(Battle, Visuals.Num());
 	}
-	for (int32 Index = 0; Index < Battle.Units.Num(); ++Index)
+	double TimeLeft = DeltaSeconds;
+	while (CurrentEvent < Battle.Events.Num())
+	{
+		const FBattleEvent& Event = Battle.Events[CurrentEvent];
+		if (!bEventStarted)
+		{
+			bEventStarted = true;
+			EventTime = 0.0;
+			EventDuration = BeginEvent(Battle, Event);
+		}
+		EventTime += TimeLeft;
+		if (EventTime < EventDuration)
+		{
+			return;
+		}
+		TimeLeft = EventTime - EventDuration;
+		FinishEvent(Event);
+		bEventStarted = false;
+		++CurrentEvent;
+	}
+}
+
+double AArenaActor::BeginEvent(const FBattle& Battle, const FBattleEvent& Event)
+{
+	const auto AddFloat = [&](const FLinearColor& Color)
+	{
+		if (Event.Text.IsEmpty())
+		{
+			return;
+		}
+		FArenaFloat Float;
+		Float.Point = GetCellPoint(Event.Cell, 80.0);
+		Float.Text = Event.Text;
+		Float.Color = Color;
+		// Several numbers at one place go up as a ladder.
+		for (const FArenaFloat& Other : Floats)
+		{
+			if (Other.Time < 0.3 && FVector::Dist(Other.Point, Float.Point) < 25.0)
+			{
+				Float.Point += Battle.Arena.Cells[Event.Cell].Normal * 30.0;
+			}
+		}
+		Floats.Add(Float);
+	};
+
+	switch (Event.Kind)
+	{
+	case EBattleEvent::Walk:
+		return 0.15;
+	case EBattleEvent::Warp:
+		AddBurst(Battle, Visuals[Event.Unit].Cell, 1.0, FLinearColor(0.1f, 0.5f, 1.f), 6);
+		return 0.3;
+	case EBattleEvent::Act:
+	{
+		const FLinearColor Color = AbilityColor(Event.Amount);
+		const int32 Radius = Event.Amount == INDEX_NONE ? 0 : FMath::Min(PlantCatalog::Ability(Event.Amount).Radius, 3);
+		const FVector Muzzle = GetUnitPoint(Event.Unit, HeadHeight);
+		const FVector Target = GetCellPoint(Event.Cell, 45.0);
+		if (Event.Cell == Visuals[Event.Unit].Cell || Battle.Arena.Distance(Event.Cell, Visuals[Event.Unit].Cell) <= 1)
+		{
+			AddEffect(Target, Target, 0.2, 1.0 + 2.0 * Radius, 0.35, Color);
+			return 0.25;
+		}
+		AddEffect(Muzzle, Target, 0.25, 0.3, 0.28, Color);
+		return 0.28;
+	}
+	case EBattleEvent::Health:
+	{
+		FArenaUnitVisual& Visual = Visuals[Event.Unit];
+		const bool bHealed = Event.Amount > Visual.Health;
+		AddFloat(bHealed ? FLinearColor(0.3f, 1.f, 0.4f) : FLinearColor(1.f, 0.8f, 0.1f));
+		Visual.Health = Event.Amount;
+		Visual.Punch = 1.0;
+		if (Event.Amount <= 0)
+		{
+			AddBurst(Battle, Event.Cell, 0.8, FLinearColor(0.9f, 0.15f, 0.1f), 10);
+			return 0.3;
+		}
+		return 0.12;
+	}
+	case EBattleEvent::Blast:
+		AddFloat(FLinearColor(1.f, 0.5f, 0.05f));
+		AddBurst(Battle, Event.Cell, Event.Text.IsEmpty() ? 1.2 : 2.8, FLinearColor(1.f, 0.35f, 0.02f), Event.Text.IsEmpty() ? 3 : 12);
+		return Event.Text.IsEmpty() ? 0.04 : 0.25;
+	case EBattleEvent::Tile:
+		ShowTile(Event.Cell, static_cast<EBattleTile>(Event.Amount));
+		return 0.0;
+	default:
+		AddFloat(FLinearColor(0.6f, 0.9f, 1.f));
+		return 0.0;
+	}
+}
+
+void AArenaActor::FinishEvent(const FBattleEvent& Event)
+{
+	if (Event.Kind == EBattleEvent::Walk || Event.Kind == EBattleEvent::Warp)
+	{
+		Visuals[Event.Unit].Cell = Event.Cell;
+	}
+	else if (Event.Kind == EBattleEvent::Act)
+	{
+		// Impact of a projectile. Area abilities cover their area.
+		const FBattle* Battle = GetBattle();
+		const int32 Radius = Event.Amount == INDEX_NONE ? 0 : FMath::Min(PlantCatalog::Ability(Event.Amount).Radius, 3);
+		AddBurst(*Battle, Event.Cell, 0.8 + 2.0 * Radius, AbilityColor(Event.Amount), 5 + 3 * Radius);
+	}
+}
+
+void AArenaActor::AddEffect(const FVector& Start, const FVector& End, double StartSize, double EndSize, double Duration, const FLinearColor& Color)
+{
+	FArenaEffect Effect;
+	Effect.Part = AddPart(SphereMesh, RootComponent, FTransform(FQuat::Identity, Start, FVector(StartSize)), Color, false);
+	SetXRay(Effect.Part, true);
+	Paint(Effect.Part, Color, 0.8f);
+	Effect.Start = Start;
+	Effect.End = End;
+	Effect.StartSize = StartSize;
+	Effect.EndSize = EndSize;
+	Effect.Duration = Duration;
+	Effect.Color = Color;
+	Effects.Add(Effect);
+}
+
+void AArenaActor::AddBurst(const FBattle& Battle, int32 Cell, double Size, const FLinearColor& Color, int32 Sparks)
+{
+	const FVector Normal = Battle.Arena.Cells[Cell].Normal;
+	const FVector Point = GetCellPoint(Cell, 35.0);
+	AddEffect(Point, Point, 0.2, Size, 0.35, Color);
+	for (int32 Spark = 0; Spark < Sparks; ++Spark)
+	{
+		const FVector Direction = (FMath::VRand() + Normal * 0.8).GetSafeNormal();
+		AddEffect(Point, Point + Direction * (Size * 45.0 + 50.0), 0.14, 0.02, FMath::FRandRange(0.3, 0.55), Color);
+	}
+}
+
+void AArenaActor::UpdateEffects(float DeltaSeconds)
+{
+	for (int32 Index = Effects.Num() - 1; Index >= 0; --Index)
+	{
+		FArenaEffect& Effect = Effects[Index];
+		Effect.Time += DeltaSeconds;
+		const double Progress = Effect.Time / Effect.Duration;
+		if (Progress >= 1.0)
+		{
+			Effect.Part->DestroyComponent();
+			Effects.RemoveAt(Index);
+			continue;
+		}
+		Effect.Part->SetWorldLocation(FMath::Lerp(Effect.Start, Effect.End, Progress));
+		Effect.Part->SetWorldScale3D(FVector(FMath::Lerp(Effect.StartSize, Effect.EndSize, Progress)));
+		Paint(Effect.Part, Effect.Color, static_cast<float>(0.8 * (1.0 - Progress * Progress)));
+	}
+	for (int32 Index = Floats.Num() - 1; Index >= 0; --Index)
+	{
+		Floats[Index].Time += DeltaSeconds;
+		if (Floats[Index].Time >= FArenaFloat::Duration)
+		{
+			Floats.RemoveAt(Index);
+		}
+	}
+}
+
+void AArenaActor::UpdateUnits(const FBattle& Battle, float DeltaSeconds)
+{
+	const FBattleEvent* Event = bEventStarted && Battle.Events.IsValidIndex(CurrentEvent) ? &Battle.Events[CurrentEvent] : nullptr;
+	const double Progress = Event && EventDuration > 0.0 ? FMath::Clamp(EventTime / EventDuration, 0.0, 1.0) : 0.0;
+
+	for (int32 Index = 0; Index < Visuals.Num(); ++Index)
 	{
 		const FBattleUnit& Unit = Battle.Units[Index];
-		const FArenaCell& Cell = Battle.Arena.Cells[Unit.Cell];
 		FArenaUnitVisual& Visual = Visuals[Index];
+		const FArenaCell& Cell = Battle.Arena.Cells[Visual.Cell];
+		FVector Position = Cell.Position;
+		FQuat Rotation = CellRotation(Cell);
+		double Stretch = 1.0;
 
-		if (Visual.LastHealth != Unit.Health || (Unit.bActed && !Visual.bLastActed))
+		if (Event && Event->Unit == Index)
 		{
-			Visual.Punch = 1.0;
+			const FArenaCell& Goal = Battle.Arena.Cells[Event->Cell];
+			if (Event->Kind == EBattleEvent::Walk)
+			{
+				const FVector Up = (Cell.Normal + Goal.Normal).GetSafeNormal();
+				Position = FMath::Lerp(Cell.Position, Goal.Position, Progress) + Up * (FMath::Sin(Progress * UE_DOUBLE_PI) * 22.0);
+				Rotation = FQuat::Slerp(Rotation, CellRotation(Goal), Progress);
+			}
+			else if (Event->Kind == EBattleEvent::Warp)
+			{
+				// Shrink at the entrance, grow at the exit.
+				if (Progress >= 0.5)
+				{
+					Position = Goal.Position;
+					Rotation = CellRotation(Goal);
+				}
+				Stretch = FMath::Abs(1.0 - 2.0 * Progress);
+			}
+			else if (Event->Kind == EBattleEvent::Act)
+			{
+				const FVector Way = Goal.Position - Cell.Position;
+				Position += Way.GetSafeNormal() * (FMath::Min(Way.Size() * 0.55, 60.0) * FMath::Sin(Progress * UE_DOUBLE_PI));
+			}
 		}
-		Visual.LastHealth = Unit.Health;
-		Visual.bLastActed = Unit.bActed;
+		Visual.Position = Position;
+		Visual.Rotation = Rotation;
+
+		const bool bShown = Visual.Health > 0;
+		const double Size = (Unit.Boss != EBossKind::None ? 1.5 : 1.0) * (bShown ? 1.0 : 0.0);
+		Visual.Scale = FMath::Lerp(Visual.Scale, Size, FMath::Clamp(DeltaSeconds * GrowSpeed, 0.0, 1.0));
 		Visual.Punch = FMath::Max(0.0, Visual.Punch - DeltaSeconds * 3.0);
 
-		if (Visual.LastWarps != Unit.Warps)
-		{
-			// Vanish and grow back at the exit instead of sliding there.
-			Visual.LastWarps = Unit.Warps;
-			Visual.Position = Cell.Position;
-			Visual.Rotation = CellRotation(Cell);
-			Visual.Scale = 0.0;
-		}
-		const double Blend = FMath::Clamp(DeltaSeconds * WalkSpeed, 0.0, 1.0);
-		const double Way = FVector::Dist(Visual.Position, Cell.Position);
-		Visual.Position = FMath::Lerp(Visual.Position, Cell.Position, Blend);
-		Visual.Rotation = FQuat::Slerp(Visual.Rotation, CellRotation(Cell), Blend);
-		const double Size = (Unit.Boss != EBossKind::None ? 1.5 : 1.0) * (Unit.IsAlive() ? 1.0 : 0.0);
-		Visual.Scale = FMath::Lerp(Visual.Scale, Size, Blend);
+		// Hits squash the plant, idle plants sway a little.
+		const double Squash = 0.3 * FMath::Sin(Visual.Punch * UE_DOUBLE_PI);
+		const double Sway = 0.06 * FMath::Sin(GetWorld()->GetTimeSeconds() * 2.0 + Index * 1.7);
+		const double Full = FMath::Max(0.001, Visual.Scale * Stretch);
+		const FQuat Tilt(FVector::ForwardVector, Sway);
+		Visual.Pivot->SetWorldTransform(FTransform(Rotation * Tilt, Position, FVector(Full * (1.0 + Squash), Full * (1.0 + Squash), Full * (1.0 - Squash))));
 
-		// Hop over the edges while walking.
-		const FVector Hop = Cell.Normal * FMath::Min(Way * 0.35, 60.0);
-		const double Shown = FMath::Max(0.001, Visual.Scale * (1.0 + 0.35 * FMath::Sin(Visual.Punch * UE_DOUBLE_PI)));
-		Visual.Pivot->SetWorldTransform(FTransform(Visual.Rotation, Visual.Position + Hop, FVector(Shown)));
-
-		const ECollisionEnabled::Type Collision = Unit.IsAlive() ? ECollisionEnabled::QueryOnly : ECollisionEnabled::NoCollision;
+		const ECollisionEnabled::Type Collision = bShown ? ECollisionEnabled::QueryOnly : ECollisionEnabled::NoCollision;
 		if (Visual.Head->GetCollisionEnabled() != Collision)
 		{
 			Visual.Base->SetCollisionEnabled(Collision);
@@ -448,9 +673,13 @@ void AArenaActor::TurnTo(const FBattle& Battle, int32 Cell)
 	FloorNormal = Normal;
 	FloorUp = (Up - Normal * FVector::DotProduct(Up, Normal)).GetSafeNormal();
 
-	const double Tilt = FMath::DegreesToRadians(32.0);
-	const FVector From = FloorNormal * FMath::Cos(Tilt) - FloorUp * FMath::Sin(Tilt);
-	TargetView = FRotationMatrix::MakeFromXZ(-From, FloorUp).ToQuat();
+	// Three-quarter view: from above and from a corner. A tube is seen more along its axis.
+	const double Tilt = FMath::DegreesToRadians(50.0);
+	const double Corner = FMath::DegreesToRadians(Battle.Arena.Shape == EArenaShape::Tube ? 25.0 : 45.0);
+	const FVector Right = FVector::CrossProduct(FloorNormal, FloorUp);
+	const FVector Side = Right * FMath::Sin(Corner) - FloorUp * FMath::Cos(Corner);
+	const FVector From = FloorNormal * FMath::Cos(Tilt) + Side * FMath::Sin(Tilt);
+	TargetView = FRotationMatrix::MakeFromXZ(-From, FloorNormal).ToQuat();
 }
 
 void AArenaActor::UpdateCamera(const FBattle& Battle, float DeltaSeconds)
@@ -460,22 +689,23 @@ void AArenaActor::UpdateCamera(const FBattle& Battle, float DeltaSeconds)
 		SeenFocus = Battle.FocusSerial;
 		Followed = Battle.FocusUnit;
 	}
-	if (Battle.Units.IsValidIndex(Followed))
+	if (Visuals.IsValidIndex(Followed))
 	{
-		const int32 Cell = Battle.Units[Followed].Cell;
+		const int32 Cell = Visuals[Followed].Cell;
 		if (FVector::DotProduct(Battle.Arena.Cells[Cell].Normal, FloorNormal) < 0.999)
 		{
 			TurnTo(Battle, Cell);
 		}
 	}
 	View = FQuat::Slerp(View, TargetView, FMath::Clamp(DeltaSeconds * TurnSpeed, 0.0, 1.0));
-	const FVector Shift = View.GetRightVector() * (ViewOffset.X * Distance) - View.GetUpVector() * (ViewOffset.Y * Distance);
+	const double ViewWidth = 2.0 * Distance * FMath::Tan(FMath::DegreesToRadians(FieldOfView / 2.0));
+	const FVector Shift = View.GetRightVector() * (ViewOffset.X * ViewWidth) - View.GetUpVector() * (ViewOffset.Y * ViewWidth);
 	Camera->SetWorldLocationAndRotation(View.GetForwardVector() * -Distance + Shift, View);
 }
 
 void AArenaActor::Zoom(double Steps)
 {
-	Distance = FMath::Clamp(Distance * FMath::Pow(0.9, Steps), 600.0, 4000.0);
+	Distance = FMath::Clamp(Distance * FMath::Pow(0.9, Steps), 3000.0, 25000.0);
 }
 
 int32 AArenaActor::PickCell(const FVector& Origin, const FVector& Direction) const
@@ -495,7 +725,7 @@ int32 AArenaActor::PickCell(const FVector& Origin, const FVector& Direction) con
 	for (int32 Attempt = 0; Attempt < MaxHits; ++Attempt)
 	{
 		FHitResult Hit;
-		if (!GetWorld()->LineTraceSingleByChannel(Hit, Origin, Origin + Direction * 20000.0, ECC_Visibility, Params) || !Hit.GetComponent())
+		if (!GetWorld()->LineTraceSingleByChannel(Hit, Origin, Origin + Direction * TraceLength, ECC_Visibility, Params) || !Hit.GetComponent())
 		{
 			break;
 		}
@@ -506,7 +736,7 @@ int32 AArenaActor::PickCell(const FVector& Origin, const FVector& Direction) con
 		{
 			if (Visuals[Unit].Base.Get() == Part || Visuals[Unit].Stem.Get() == Part || Visuals[Unit].Head.Get() == Part)
 			{
-				return Battle->Units[Unit].Cell;
+				return Visuals[Unit].Cell;
 			}
 		}
 		for (int32 Cell = 0; Cell < Tiles.Num(); ++Cell)
