@@ -3,11 +3,13 @@
 #include "CoreMinimal.h"
 #include "Battle.h"
 #include "GameFramework/Actor.h"
+#include "PlantModels.h"
 #include "ArenaActor.generated.h"
 
 class UCameraComponent;
 class UDirectionalLightComponent;
 class UGardenSubsystem;
+class UMaterialInstanceDynamic;
 class UMaterialInterface;
 class USceneComponent;
 class UStaticMesh;
@@ -65,7 +67,7 @@ struct FArenaFloat
 
 /**
  * Draws the running battle in 3D. The player does not control the camera: the arena turns so that the plane
- * under the current unit becomes the floor. Walls in front of the camera turn into see-through X-ray.
+ * under the current unit becomes the floor, the pirate port around it stays where it is on the screen. Walls in front of the camera turn into see-through X-ray.
  * Rules live in FBattle.
  */
 UCLASS()
@@ -129,6 +131,10 @@ private:
 	bool IsBetweenCameraAndArena(const FArenaCell& Cell) const;
 	FVector FindOpponentDirection(const FBattle& Battle, int32 Unit) const;
 	USceneComponent* AddPivot(USceneComponent* Parent, const FVector& Location);
+	void BuildPort(double Size);
+	void UpdatePort(float DeltaSeconds);
+	void AddScenery(UStaticMesh* Mesh, USceneComponent* Parent, const FTransform& Transform, const FLinearColor& Color, bool bGlow);
+	UStaticMesh* FindMesh(EModelShape Shape) const;
 	void AddUnit(const FBattle& Battle, int32 Unit);
 
 	UStaticMeshComponent* AddPart(UStaticMesh* Mesh, USceneComponent* Parent, const FTransform& Transform, const FLinearColor& Color, bool bPickable);
@@ -149,6 +155,9 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Tiles;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Props;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Scenery;
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> SceneryMaterials;	// One for every colour.
+	UPROPERTY() TObjectPtr<USceneComponent> PortPivot;
+	UPROPERTY() TArray<TObjectPtr<USceneComponent>> PortGroups;
 	UPROPERTY() TArray<FArenaUnitVisual> Visuals;
 	UPROPERTY() TArray<FArenaEffect> Effects;
 
@@ -157,6 +166,9 @@ private:
 	TArray<int32> Previews;
 	TArray<bool> Highlighted;	// Cells the player can act on now.
 	TArray<bool> XRay;
+
+	TArray<FLinearColor> SceneryColors;	// Alpha is 1 for neon, matches SceneryMaterials.
+	double Excitement = 0.0;	// The crowd jumps after blasts and deaths.
 
 	TArray<FArenaFloat> Floats;
 	int32 CurrentEvent = 0;

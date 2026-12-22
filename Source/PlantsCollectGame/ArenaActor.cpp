@@ -15,6 +15,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Math/RotationMatrix.h"
 #include "PlantModels.h"
+#include "PortModel.h"
 #include "PrototypeUi.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -206,6 +207,19 @@ void AArenaActor::Clear()
 	{
 		Part->DestroyComponent();
 	}
+	for (const TObjectPtr<USceneComponent>& Group : PortGroups)
+	{
+		Group->DestroyComponent();
+	}
+	if (PortPivot)
+	{
+		PortPivot->DestroyComponent();
+		PortPivot = nullptr;
+	}
+	PortGroups.Empty();
+	SceneryMaterials.Empty();
+	SceneryColors.Empty();
+	Excitement = 0.0;
 	for (const FArenaUnitVisual& Visual : Visuals)
 	{
 		for (const TObjectPtr<UStaticMeshComponent>& Part : Visual.Parts)
@@ -254,7 +268,7 @@ void AArenaActor::Rebuild(const FBattle& Battle)
 		// Spread over the narrow view with a margin.
 		const FVector Place(StarDistance, Random.FRandRange(-9000.f, 9000.f), Random.FRandRange(-9000.f, 9000.f));
 		const FVector Scale(Random.FRandRange(0.3f, 1.f));
-		Scenery.Add(AddPart(SphereMesh, Camera, FTransform(FQuat::Identity, Place, Scale), FLinearColor(0.8f, 0.85f, 1.f), false));
+		AddScenery(SphereMesh, Camera, FTransform(FQuat::Identity, Place, Scale), FLinearColor(0.8f, 0.85f, 1.f), false);
 	}
 
 	for (int32 Unit = 0; Unit < Battle.Units.Num(); ++Unit)
@@ -267,7 +281,9 @@ void AArenaActor::Rebuild(const FBattle& Battle)
 		Player->SetViewTarget(this);
 	}
 	// Fit the arena with a margin.
-	Distance = (Battle.Arena.Radius * 1.25 + 60.0) / FMath::Tan(FMath::DegreesToRadians(FieldOfView * 9.0 / 16.0 / 2.0));
+	const double VisibleSize = Battle.Arena.Radius * 1.25 + 60.0;
+	BuildPort(VisibleSize);
+	Distance = VisibleSize / FMath::Tan(FMath::DegreesToRadians(FieldOfView * 9.0 / 16.0 / 2.0));
 	CurrentEvent = Battle.Events.Num();
 	bEventStarted = false;
 	BuiltSerial = Garden->GetBattleSerial();
@@ -284,6 +300,85 @@ void AArenaActor::Rebuild(const FBattle& Battle)
 		TurnTo(Battle, Battle.Units[Followed].Cell);
 		View = TargetView;
 	}
+}
+
+UStaticMesh* AArenaActor::FindMesh(EModelShape Shape) const
+{
+	switch (Shape)
+	{
+	case EModelShape::Cube: return CubeMesh;
+	case EModelShape::Cone: return ConeMesh;
+	case EModelShape::Cylinder: return CylinderMesh;
+	default: return SphereMesh;
+	}
+}
+
+void AArenaActor::AddScenery(UStaticMesh* Mesh, USceneComponent* Parent, const FTransform& Transform, const FLinearColor& Color, bool bGlow)
+{
+	// There are hundreds of parts but few colours, so materials are shared.
+	const FLinearColor Key(Color.R, Color.G, Color.B, bGlow ? 1.f : 0.f);
+	int32 Index = SceneryColors.Find(Key);
+	const bool bNew = Index == INDEX_NONE;
+
+	UStaticMeshComponent* Part = NewObject<UStaticMeshComponent>(this);
+	Part->SetMobility(EComponentMobility::Movable);
+	Part->SetStaticMesh(Mesh);
+	Part->SetCastShadow(false);
+	Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Part->SetupAttachment(Parent);
+	Part->SetRelativeTransform(Transform);
+	if (bNew)
+	{
+		SetXRay(Part, bGlow);
+		Paint(Part, Color, 1.f);
+		Index = SceneryColors.Add(Key);
+		SceneryMaterials.Add(Cast<UMaterialInstanceDynamic>(Part->GetMaterial(0)));
+	}
+	else
+	{
+		Part->SetMaterial(0, SceneryMaterials[Index]);
+	}
+	Part->RegisterComponent();
+	Scenery.Add(Part);
+}
+
+void AArenaActor::BuildPort(double Size)
+{
+	PortPivot = AddPivot(RootComponent, FVector::ZeroVector);
+	PortPivot->SetRelativeScale3D(FVector(Size / PrimitiveSize));
+	for (int32 Group = 0; Group < static_cast<int32>(EPortGroup::Count); ++Group)
+	{
+		PortGroups.Add(AddPivot(PortPivot, FVector::ZeroVector));
+	}
+	for (const FPortPart& Item : PortModel::Build())
+	{
+		const FQuat PartRotation = FRotationMatrix::MakeFromZX(Item.Part.Up, Item.Part.Forward).ToQuat();
+		const FTransform Place(PartRotation, Item.Part.Center, Item.Part.Size / PrimitiveSize);
+		AddScenery(FindMesh(Item.Part.Shape), PortGroups[static_cast<int32>(Item.Group)], Place, Item.Part.Color, Item.bGlow);
+	}
+}
+
+void AArenaActor::UpdatePort(float DeltaSeconds)
+{
+	// The viewer always looks at the port from the same side.
+	const FQuat Eye = FRotator(-PortModel::ViewPitch, 0.0, 0.0).Quaternion();
+	PortPivot->SetWorldRotation(View * Eye.Inverse());
+
+	const double Time = GetWorld()->GetTimeSeconds();
+	Excitement = FMath::Max(0.0, Excitement - DeltaSeconds * 0.7);
+	const auto MoveGroup = [this](EPortGroup Group, const FVector& Location)
+	{
+		PortGroups[static_cast<int32>(Group)]->SetRelativeLocation(Location);
+	};
+	for (int32 Crowd = 0; Crowd < 3; ++Crowd)
+	{
+		const double Calm = 0.6 * FMath::Abs(FMath::Sin(Time * 1.5 + Crowd * 1.1));
+		const double Jump = 9.0 * Excitement * FMath::Abs(FMath::Sin(Time * 9.0 + Crowd * 1.1));
+		MoveGroup(static_cast<EPortGroup>(static_cast<int32>(EPortGroup::CrowdA) + Crowd), FVector(0.0, 0.0, Calm + Jump));
+	}
+	// Ships cross the sky and come back after a pause behind the edge of the screen.
+	MoveGroup(EPortGroup::ShipNear, FVector(0.0, FMath::Fmod(Time * 22.0 + 300.0, 800.0) - 400.0, 3.0 * FMath::Sin(Time)));
+	MoveGroup(EPortGroup::ShipFar, FVector(0.0, 450.0 - FMath::Fmod(Time * 13.0 + 350.0, 900.0), 2.0 * FMath::Sin(Time * 0.7)));
 }
 
 USceneComponent* AArenaActor::AddPivot(USceneComponent* Parent, const FVector& Location)
@@ -320,13 +415,9 @@ void AArenaActor::AddUnit(const FBattle& Battle, int32 Unit)
 	const FVector Lift(0.0, 0.0, 5.0);
 	for (const FModelPart& Part : PlantModels::Build(Source.Species, Source.Boss))
 	{
-		UStaticMesh* Mesh = Part.Shape == EModelShape::Cube ? CubeMesh
-			: Part.Shape == EModelShape::Cone ? ConeMesh
-			: Part.Shape == EModelShape::Cylinder ? CylinderMesh
-			: SphereMesh;
 		const FQuat PartRotation = FRotationMatrix::MakeFromZX(Part.Up, Part.Forward).ToQuat();
 		const FVector Place = Part.Center + Lift - (Part.bHead ? Neck : FVector::ZeroVector);
-		Visual.Parts.Add(AddPart(Mesh, Part.bHead ? Visual.HeadPivot : Visual.Pivot, FTransform(PartRotation, Place, Part.Size / PrimitiveSize), Part.Color, false));
+		Visual.Parts.Add(AddPart(FindMesh(Part.Shape), Part.bHead ? Visual.HeadPivot : Visual.Pivot, FTransform(PartRotation, Place, Part.Size / PrimitiveSize), Part.Color, false));
 	}
 
 	Visual.Body = AddPart(CylinderMesh, Visual.Pivot, FTransform(FQuat::Identity, FVector(0.0, 0.0, 50.0), FVector(0.7, 0.7, 1.0)), FLinearColor::White, true);
@@ -348,6 +439,7 @@ void AArenaActor::Tick(float DeltaSeconds)
 	}
 	PlayEvents(*Battle, DeltaSeconds);
 	UpdateCamera(*Battle, DeltaSeconds);
+	UpdatePort(DeltaSeconds);
 	UpdateTiles(*Battle);
 	UpdateUnits(*Battle, DeltaSeconds);
 	UpdateEffects(DeltaSeconds);
@@ -521,11 +613,13 @@ double AArenaActor::BeginEvent(const FBattle& Battle, const FBattleEvent& Event)
 		if (Event.Amount <= 0)
 		{
 			AddBurst(Battle, Event.Cell, 0.8, FLinearColor(0.9f, 0.15f, 0.1f), 10);
+			Excitement = 1.0;
 			return 0.3;
 		}
 		return 0.12;
 	}
 	case EBattleEvent::Blast:
+		Excitement = 1.0;
 		AddFloat(FLinearColor(1.f, 0.5f, 0.05f));
 		AddBurst(Battle, Event.Cell, Event.Text.IsEmpty() ? 1.2 : 2.8, FLinearColor(1.f, 0.35f, 0.02f), Event.Text.IsEmpty() ? 3 : 12);
 		return Event.Text.IsEmpty() ? 0.04 : 0.25;
