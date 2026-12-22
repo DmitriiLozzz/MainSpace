@@ -67,7 +67,7 @@ EArenaShape FBattle::ShapeOf(int32 InStage)
 {
 	using EShape = EArenaShape;
 	// Bosses on stages 3, 6 and 9 get a different shape each.
-	const EShape Shapes[] = { EShape::Cube, EShape::Ring, EShape::Pyramid, EShape::Ring, EShape::Pyramid, EShape::Cube, EShape::Pyramid, EShape::Cube, EShape::Ring };
+	const EShape Shapes[] = { EShape::Box, EShape::Tube, EShape::Pit, EShape::Tube, EShape::Pit, EShape::Box, EShape::Pit, EShape::Box, EShape::Tube };
 	return Shapes[(FMath::Max(1, InStage) - 1) % 9];
 }
 
@@ -100,7 +100,7 @@ void FBattle::Start(const FGardenState& State, const TArray<int32>& Squad, int32
 	Pity = State.Pity;
 	Arena.Build(ShapeOf(Stage));
 
-	// Squads start a few steps apart, on the ground tier of a pyramid.
+	// Squads start a few steps apart, on the same tier of a pit.
 	constexpr int32 StartDistance = 5;
 	int32 PlayerCenter = INDEX_NONE;
 	int32 EnemyCenter = INDEX_NONE;
@@ -108,7 +108,7 @@ void FBattle::Start(const FGardenState& State, const TArray<int32>& Squad, int32
 	{
 		PlayerCenter = Random.RandRange(0, Arena.Num() - 1);
 		const int32 Candidate = Random.RandRange(0, Arena.Num() - 1);
-		if (Arena.Cells[PlayerCenter].Height == 0 && Arena.Cells[Candidate].Height == 0 && Distance(PlayerCenter, Candidate) == StartDistance)
+		if (Arena.Cells[PlayerCenter].Height == Arena.Cells[Candidate].Height && Distance(PlayerCenter, Candidate) == StartDistance)
 		{
 			EnemyCenter = Candidate;
 		}
@@ -203,9 +203,9 @@ void FBattle::BuildBoard(const TArray<int32>& Reserved)
 		Place(EBattleTile::Bomb, 2);
 		Place(EBattleTile::Thorns, 2);
 		Place(EBattleTile::Spores, 1);
-		if (Arena.Shape == EArenaShape::Cube)
+		if (Arena.Shape == EArenaShape::Box)
 		{
-			// Every cube face has its own landscape.
+			// Every face has its own landscape.
 			const EBattleTile Themes[] = { EBattleTile::Swamp, EBattleTile::Sun, EBattleTile::Shade };
 			const int32 Offset = Random.RandRange(0, 2);
 			for (int32 Cell = 0; Cell < Arena.Num(); ++Cell)
@@ -223,7 +223,24 @@ void FBattle::BuildBoard(const TArray<int32>& Reserved)
 			Place(EBattleTile::Shade, Counts[2]);
 		}
 	}
-	while (!IsConnected());
+	while (!IsConnected() || !ArePortalsFar());
+}
+
+bool FBattle::ArePortalsFar() const
+{
+	// A jump between neighbouring cells would look like an ordinary step.
+	constexpr int32 MinDistance = 5;
+	for (int32 A = 0; A < Cells.Num(); ++A)
+	{
+		for (int32 B = 0; B < A; ++B)
+		{
+			if (Cells[A].Tile == EBattleTile::Portal && Cells[B].Tile == EBattleTile::Portal)
+			{
+				return Distance(A, B) >= MinDistance;
+			}
+		}
+	}
+	return false;
 }
 
 bool FBattle::IsConnected() const
@@ -332,6 +349,11 @@ int32 FBattle::Landing(int32 Unit, int32 Cell) const
 {
 	const FBattleUnit& Mover = Units[Unit];
 	int32 Exit = Cell;
+	if (Cells[Cell].Tile == EBattleTile::Portal && Cells[Mover.Cell].Tile == EBattleTile::Portal && Mover.Cell != Cell)
+	{
+		// Already used the portal by moving from one end to the other.
+		return Cell;
+	}
 	if (Cells[Cell].Tile == EBattleTile::Portal)
 	{
 		for (int32 Other = 0; Other < Arena.Num(); ++Other)
@@ -381,6 +403,17 @@ TArray<int32> FBattle::Reach(int32 Unit) const
 	}
 
 	const bool bBogStep = Mover.Has(PlantAbility::BogStep);
+	if (Cells[Mover.Cell].Tile == EBattleTile::Portal)
+	{
+		// Standing on a portal, a unit can jump back through it.
+		for (int32 Cell = 0; Cell < Arena.Num(); ++Cell)
+		{
+			if (Cell != Mover.Cell && Cells[Cell].Tile == EBattleTile::Portal && UnitAt(Cell) == INDEX_NONE)
+			{
+				Cost[Cell] = 1;
+			}
+		}
+	}
 	bool bChanged = true;
 	while (bChanged)
 	{
@@ -651,12 +684,20 @@ void FBattle::EnterCell(int32 Unit)
 			Mover.Poison = 0;
 			Say(FString::Printf(TEXT("%s: унесло в прошлое"), *Mover.Name));
 			Mover.Cell = Exit;
+			++Mover.Warps;
 			Popup(Exit, TEXT("назад!"));
 		}
 		else if (Exit != Mover.Cell)
 		{
+			Popup(Mover.Cell, TEXT("вжух"));
 			Mover.Cell = Exit;
+			++Mover.Warps;
 			Popup(Exit, TEXT("прыг!"));
+			Say(FString::Printf(TEXT("%s: прыжок через портал"), *Mover.Name));
+		}
+		else if (Cell.Tile == EBattleTile::Portal)
+		{
+			Say(TEXT("Портал занят с другой стороны"));
 		}
 		return;
 	}
@@ -683,11 +724,19 @@ void FBattle::EnterCell(int32 Unit)
 void FBattle::MoveTo(int32 Unit, int32 Cell)
 {
 	Units[Unit].bMoved = true;
-	if (Units[Unit].Cell != Cell)
+	const int32 From = Units[Unit].Cell;
+	if (From == Cell)
 	{
-		Units[Unit].Cell = Cell;
-		EnterCell(Unit);
+		return;
 	}
+	Units[Unit].Cell = Cell;
+	if (Cells[From].Tile == EBattleTile::Portal && Cells[Cell].Tile == EBattleTile::Portal)
+	{
+		++Units[Unit].Warps;
+		Popup(Cell, TEXT("прыг!"));
+		return;
+	}
+	EnterCell(Unit);
 }
 
 void FBattle::PushUnit(int32 Unit, int32 Source, int32 Amount)
@@ -947,6 +996,7 @@ void FBattle::Click(int32 Cell)
 	else if (Occupant != INDEX_NONE && Units[Occupant].bPlayer)
 	{
 		Selected = Occupant;
+		Focus(Occupant);
 		SelectedAbility = INDEX_NONE;
 	}
 	else if (SelectedAbility != INDEX_NONE)

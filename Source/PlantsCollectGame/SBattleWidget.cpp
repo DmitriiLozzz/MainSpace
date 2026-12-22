@@ -40,7 +40,7 @@ namespace
 		case EBattleTile::Spores: return TEXT("Споры: отравляют того, кто наступит");
 		case EBattleTile::Bomb: return TEXT("Гриб-бомба: взрыв 3x3 от удара или шага");
 		case EBattleTile::Seed: return TEXT("Семечко: подберите раньше врагов");
-		case EBattleTile::Portal: return TEXT("Портал: войдите и выйдете из второго. Врага можно втолкнуть");
+		case EBattleTile::Portal: return TEXT("Портал: войдите и выйдете из второго. Стоя на портале, можно прыгнуть обратно. Врага можно втолкнуть");
 		case EBattleTile::Wormhole: return TEXT("Червоточина: вернёт туда, где боец был два хода назад, с тем же здоровьем. Срабатывает один раз");
 		default: return TEXT("");
 		}
@@ -135,7 +135,7 @@ void SBattleWidget::ShowNextEnemy()
 		{
 			LastShownEnemy = Index;
 			InspectedCell = Battle->Units[Index].Cell;
-			Arena->FocusCell(InspectedCell);
+			Arena->ShowUnit(Index);
 			return;
 		}
 	}
@@ -171,7 +171,7 @@ FString SBattleWidget::InspectText() const
 	{
 		return DescribeUnit(*Unit);
 	}
-	return Battle->Cells.IsValidIndex(InspectedCell) ? TileHelp(Battle->Cells[InspectedCell].Tile) : TEXT("Нажмите на своё растение (зелёное основание). Тяните, чтобы вращать арену, колесо приближает");
+	return Battle->Cells.IsValidIndex(InspectedCell) ? TileHelp(Battle->Cells[InspectedCell].Tile) : TEXT("Нажмите на своё растение (зелёное основание). Арена сама повернётся к нему");
 }
 
 FString SBattleWidget::ResultText() const

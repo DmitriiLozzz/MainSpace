@@ -68,50 +68,16 @@ int32 SArenaView::Pick(const FGeometry& Geometry, const FVector2D& Local) const
 
 FReply SArenaView::OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
 {
-	PressedAt = MyGeometry.AbsoluteToLocal(MouseEvent.GetScreenSpacePosition());
-	LastDrag = PressedAt;
-	bDragged = false;
-	return FReply::Handled().CaptureMouse(AsShared());
-}
-
-FReply SArenaView::OnMouseMove(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
-{
-	if (!HasMouseCapture() || !ArenaPtr.IsValid())
+	if (ArenaPtr.IsValid())
 	{
-		return FReply::Unhandled();
-	}
-	const FVector2D Local = MyGeometry.AbsoluteToLocal(MouseEvent.GetScreenSpacePosition());
-	constexpr double TapTolerance = 14.0;
-	if (!bDragged && FVector2D::Distance(Local, PressedAt) > TapTolerance)
-	{
-		bDragged = true;
-		LastDrag = Local;
-	}
-	if (bDragged)
-	{
-		constexpr double DegreesPerUnit = 0.3;
-		const FVector2D Delta = Local - LastDrag;
-		ArenaPtr->Orbit(Delta.X * DegreesPerUnit, Delta.Y * DegreesPerUnit);
-		LastDrag = Local;
-	}
-	return FReply::Handled();
-}
-
-FReply SArenaView::OnMouseButtonUp(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
-{
-	if (!HasMouseCapture())
-	{
-		return FReply::Unhandled();
-	}
-	if (!bDragged && ArenaPtr.IsValid())
-	{
-		const int32 Cell = Pick(MyGeometry, PressedAt);
+		const FVector2D Local = MyGeometry.AbsoluteToLocal(MouseEvent.GetScreenSpacePosition());
+		const int32 Cell = Pick(MyGeometry, Local);
 		if (Cell != INDEX_NONE)
 		{
 			CellClicked.ExecuteIfBound(Cell);
 		}
 	}
-	return FReply::Handled().ReleaseMouseCapture();
+	return FReply::Handled();
 }
 
 FReply SArenaView::OnMouseWheel(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
@@ -148,7 +114,6 @@ int32 SArenaView::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeome
 			AllottedGeometry.ToPaintGeometry(FVector2f(Size), FSlateLayoutTransform(FVector2f(Position))), Text, Font, ESlateDrawEffect::None, Color);
 	};
 
-	const FVector2D ViewSize = AllottedGeometry.GetLocalSize();
 	for (int32 Index = 0; Index < Battle->Units.Num(); ++Index)
 	{
 		const FBattleUnit& Unit = Battle->Units[Index];
@@ -158,18 +123,6 @@ int32 SArenaView::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeome
 		}
 		const FLinearColor Team = Unit.bPlayer ? FLinearColor(0.35f, 1.f, 0.4f) : FLinearColor(1.f, 0.4f, 0.35f);
 		FVector2D Place;
-		if (!ArenaPtr->FacesCamera(Unit.Cell))
-		{
-			// The unit is behind the arena: show at the rim which way to turn.
-			FVector2D Center;
-			if (Project(AllottedGeometry, FVector::ZeroVector, Center))
-			{
-				const FVector2D Direction = ArenaPtr->GetScreenDirection(Battle->Arena.Cells[Unit.Cell].Position);
-				const double Rim = FMath::Min(ViewSize.X, ViewSize.Y) * 0.4;
-				DrawCentered(Center + FVector2D(Direction.X, -Direction.Y) * Rim, FString::Printf(TEXT("сзади: %s"), *Unit.Name), 12, Team);
-			}
-			continue;
-		}
 		if (!Project(AllottedGeometry, ArenaPtr->GetUnitPoint(Index, 120.0), Place))
 		{
 			continue;
@@ -204,7 +157,7 @@ int32 SArenaView::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeome
 	{
 		const FBattleCell& Source = Battle->Cells[Cell];
 		const int32 Preview = ArenaPtr->GetPreview(Cell);
-		if ((Source.PopupTime <= 0.f && Preview == 0) || !ArenaPtr->FacesCamera(Cell))
+		if (Source.PopupTime <= 0.f && Preview == 0)
 		{
 			continue;
 		}

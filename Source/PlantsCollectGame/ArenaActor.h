@@ -12,6 +12,7 @@ class UMaterialInterface;
 class USceneComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
+class UTexture;
 
 /** Placeholder plant made of engine primitives. */
 USTRUCT()
@@ -30,10 +31,15 @@ struct FArenaUnitVisual
 	double Scale = 1.0;
 	double Punch = 0.0;
 	int32 LastHealth = 0;
+	int32 LastWarps = 0;
 	bool bLastActed = false;
 };
 
-/** Draws the running battle in 3D and owns the orbiting camera. Rules live in FBattle. */
+/**
+ * Draws the running battle in 3D. The player does not control the camera: the arena turns so that the plane
+ * under the current unit becomes the floor. Walls in front of the camera turn into see-through X-ray.
+ * Rules live in FBattle.
+ */
 UCLASS()
 class AArenaActor : public AActor
 {
@@ -45,23 +51,19 @@ public:
 
 	const FBattle* GetBattle() const;
 
-	// Camera. Rotation deltas are in degrees.
-	void Orbit(double Yaw, double Pitch);
 	void Zoom(double Steps);
-	void FocusCell(int32 Cell);
+
+	/** Turns the arena to a unit until the battle asks to show another one. */
+	void ShowUnit(int32 Unit) { Followed = Unit; }
 
 	/** Moves the arena away from the interface panel: screen shift to the left and up, as a share of the distance. */
 	void SetViewOffset(const FVector2D& Offset) { ViewOffset = Offset; }
 
-	/** Visible cell under a world ray, or INDEX_NONE. */
+	/** The most sensible cell under a world ray, or INDEX_NONE: X-ray walls do not block what is behind them. */
 	int32 PickCell(const FVector& Origin, const FVector& Direction) const;
 
-	bool FacesCamera(int32 Cell) const;
 	FVector GetCellPoint(int32 Cell, double Lift) const;
 	FVector GetUnitPoint(int32 Unit, double Lift) const;
-
-	/** Position on the screen plane relative to the arena centre, right and up, for markers of hidden units. */
-	FVector2D GetScreenDirection(const FVector& Point) const;
 
 	/** Damage the selected action would deal to a cell, 0 if none. */
 	int32 GetPreview(int32 Cell) const { return Previews.IsValidIndex(Cell) ? Previews[Cell] : 0; }
@@ -75,10 +77,13 @@ private:
 	void UpdateTiles(const FBattle& Battle);
 	void UpdateUnits(const FBattle& Battle, float DeltaSeconds);
 	void UpdateCamera(const FBattle& Battle, float DeltaSeconds);
+	void TurnTo(const FBattle& Battle, int32 Cell);
+	void SetXRay(UStaticMeshComponent* Part, bool bXRay);
+	bool IsBetweenCameraAndArena(const FArenaCell& Cell) const;
 	void AddUnit(const FBattle& Battle, int32 Unit);
 
 	UStaticMeshComponent* AddPart(UStaticMesh* Mesh, USceneComponent* Parent, const FTransform& Transform, const FLinearColor& Color, bool bPickable);
-	static void Paint(UStaticMeshComponent* Part, const FLinearColor& Color);
+	static void Paint(UStaticMeshComponent* Part, const FLinearColor& Color, float XRayOpacity = 0.2f);
 	static FQuat CellRotation(const FArenaCell& Cell);
 
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;
@@ -89,6 +94,8 @@ private:
 	UPROPERTY() TObjectPtr<UStaticMesh> ConeMesh;
 	UPROPERTY() TObjectPtr<UStaticMesh> CylinderMesh;
 	UPROPERTY() TObjectPtr<UMaterialInterface> BaseMaterial;
+	UPROPERTY() TObjectPtr<UMaterialInterface> XRayMaterial;
+	UPROPERTY() TObjectPtr<UTexture> WhiteTexture;
 
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Tiles;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Props;
@@ -98,12 +105,16 @@ private:
 	TWeakObjectPtr<UGardenSubsystem> Garden;
 	TArray<EBattleTile> ShownTiles;
 	TArray<int32> Previews;
+	TArray<bool> Highlighted;	// Cells the player can act on now.
+	TArray<bool> XRay;
 
 	int32 BuiltSerial = 0;
 	int32 SeenFocus = 0;
+	int32 Followed = INDEX_NONE;
+	FVector FloorNormal = FVector::UpVector;
+	FVector FloorUp = FVector::ForwardVector;	// Direction on the floor that points up on the screen.
 	FQuat View = FQuat::Identity;
 	FQuat TargetView = FQuat::Identity;
-	bool bTurning = false;
 	double Distance = 1000.0;
 	FVector2D ViewOffset = FVector2D::ZeroVector;
 };

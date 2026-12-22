@@ -77,6 +77,7 @@ struct FBattleUnit
 	bool bActed = false;
 	bool bSecondWindUsed = false;
 	bool bEnraged = false;
+	int32 Warps = 0;	// Grows with every portal or wormhole jump.
 
 	bool IsAlive() const { return Health > 0; }
 	bool Has(int32 AbilityId) const;
@@ -162,6 +163,7 @@ private:
 	TArray<int32> CellsAround(int32 Center) const;
 	void BuildBoard(const TArray<int32>& Reserved);
 	bool IsConnected() const;
+	bool ArePortalsFar() const;
 	void AddEnemy(int32 Cell, EBossKind Boss);
 	void RollPods();
 

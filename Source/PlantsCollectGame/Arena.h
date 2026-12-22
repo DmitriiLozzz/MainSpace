@@ -4,12 +4,12 @@
 
 enum class EArenaShape : uint8
 {
-	Cube,
-	Ring,
-	Pyramid
+	Box,	// Closed room: floor, walls and ceiling are all walkable.
+	Tube,	// Inside of a pipe.
+	Pit	// Stepped pit, the centre is the lowest.
 };
 
-/** A square cell on the surface of the arena. */
+/** A square cell on the inner surface of the arena. The normal points inside. */
 struct FArenaCell
 {
 	FVector Position = FVector::ZeroVector;
@@ -18,8 +18,8 @@ struct FArenaCell
 	double Width = 100.0;	// Along the tangent.
 	double Length = 100.0;
 	double Thickness = 14.0;
-	int32 Height = 0;	// Pyramid tier.
-	int32 Face = 0;		// Cube face.
+	int32 Height = 0;	// Pit tier.
+	int32 Face = 0;		// Box face.
 
 	/** Cells across each edge. Going straight means entering through edge N and leaving through N + 2. */
 	int32 Next[4] = { INDEX_NONE, INDEX_NONE, INDEX_NONE, INDEX_NONE };
@@ -30,7 +30,7 @@ struct FArena
 {
 	static constexpr double CellSize = 100.0;
 
-	EArenaShape Shape = EArenaShape::Cube;
+	EArenaShape Shape = EArenaShape::Box;
 	TArray<FArenaCell> Cells;
 	double Radius = 1.0;
 

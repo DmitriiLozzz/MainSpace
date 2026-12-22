@@ -50,23 +50,23 @@ namespace
 		}
 	}
 
-	void AddCubeFaces(TArray<FArenaQuad>& Quads, TArray<int32>& Faces)
+	void AddBox(TArray<FArenaQuad>& Quads, TArray<int32>& Faces)
 	{
-		constexpr int32 Side = 3;
-		constexpr double Half = Side * FArena::CellSize / 2.0;
-		const FVector Normals[6] = { FVector(1, 0, 0), FVector(-1, 0, 0), FVector(0, 1, 0), FVector(0, -1, 0), FVector(0, 0, 1), FVector(0, 0, -1) };
+		const int32 Sides[3] = { 4, 4, 3 };
+		const FVector Axes[3] = { FVector(1, 0, 0), FVector(0, 1, 0), FVector(0, 0, 1) };
 		for (int32 Face = 0; Face < 6; ++Face)
 		{
-			const FVector Normal = Normals[Face];
-			const FVector U(Normal.Y, Normal.Z, Normal.X);
-			const FVector V = FVector::CrossProduct(Normal, U);
+			const int32 Axis = Face / 2;
+			const int32 AxisU = (Axis + 1) % 3;
+			const int32 AxisV = (Axis + 2) % 3;
+			const FVector Origin = Axes[Axis] * ((Face % 2 == 0 ? 0.5 : -0.5) * Sides[Axis] * FArena::CellSize);
 			const auto Corner = [&](int32 I, int32 J)
 			{
-				return Normal * Half + U * (I * FArena::CellSize - Half) + V * (J * FArena::CellSize - Half);
+				return Origin + Axes[AxisU] * ((I - Sides[AxisU] / 2.0) * FArena::CellSize) + Axes[AxisV] * ((J - Sides[AxisV] / 2.0) * FArena::CellSize);
 			};
-			for (int32 J = 0; J < Side; ++J)
+			for (int32 J = 0; J < Sides[AxisV]; ++J)
 			{
-				for (int32 I = 0; I < Side; ++I)
+				for (int32 I = 0; I < Sides[AxisU]; ++I)
 				{
 					Quads.Add(FArenaQuad{ { Corner(I, J), Corner(I + 1, J), Corner(I + 1, J + 1), Corner(I, J + 1) } });
 					Faces.Add(Face);
@@ -75,15 +75,15 @@ namespace
 		}
 	}
 
-	void AddRing(TArray<FArenaQuad>& Quads)
+	void AddTube(TArray<FArenaQuad>& Quads)
 	{
-		constexpr int32 Around = 11;
-		constexpr int32 Across = 4;
+		constexpr int32 Around = 12;
+		constexpr int32 Across = 5;
 		const double Angle = 2.0 * 3.14159265358979 / Around;
-		const double RingRadius = FArena::CellSize / 2.0 / FMath::Sin(Angle / 2.0);
+		const double TubeRadius = FArena::CellSize / 2.0 / FMath::Sin(Angle / 2.0);
 		const auto Corner = [&](int32 I, int32 J)
 		{
-			return FVector(RingRadius * FMath::Cos(I * Angle), RingRadius * FMath::Sin(I * Angle), (J - Across / 2.0) * FArena::CellSize);
+			return FVector(TubeRadius * FMath::Cos(I * Angle), TubeRadius * FMath::Sin(I * Angle), (J - Across / 2.0) * FArena::CellSize);
 		};
 		for (int32 J = 0; J < Across; ++J)
 		{
@@ -94,17 +94,17 @@ namespace
 		}
 	}
 
-	constexpr int32 PyramidSide = 7;
+	constexpr int32 PitSide = 7;
 
-	void AddPyramid(TArray<FArenaQuad>& Quads)
+	void AddPit(TArray<FArenaQuad>& Quads)
 	{
 		const auto Corner = [](int32 I, int32 J)
 		{
-			return FVector((I - PyramidSide / 2.0) * FArena::CellSize, (J - PyramidSide / 2.0) * FArena::CellSize, 0.0);
+			return FVector((I - PitSide / 2.0) * FArena::CellSize, (J - PitSide / 2.0) * FArena::CellSize, 0.0);
 		};
-		for (int32 J = 0; J < PyramidSide; ++J)
+		for (int32 J = 0; J < PitSide; ++J)
 		{
-			for (int32 I = 0; I < PyramidSide; ++I)
+			for (int32 I = 0; I < PitSide; ++I)
 			{
 				Quads.Add(FArenaQuad{ { Corner(I, J), Corner(I + 1, J), Corner(I + 1, J + 1), Corner(I, J + 1) } });
 			}
@@ -116,9 +116,9 @@ const TCHAR* FArena::Name(EArenaShape InShape)
 {
 	switch (InShape)
 	{
-	case EArenaShape::Ring: return TEXT("Кольцо");
-	case EArenaShape::Pyramid: return TEXT("Пирамида");
-	default: return TEXT("Куб");
+	case EArenaShape::Tube: return TEXT("Труба");
+	case EArenaShape::Pit: return TEXT("Ступенчатая яма");
+	default: return TEXT("Короб");
 	}
 }
 
@@ -132,9 +132,9 @@ void FArena::Build(EArenaShape InShape)
 	TArray<int32> Faces;
 	switch (Shape)
 	{
-	case EArenaShape::Cube: AddCubeFaces(Quads, Faces); break;
-	case EArenaShape::Ring: AddRing(Quads); break;
-	case EArenaShape::Pyramid: AddPyramid(Quads); break;
+	case EArenaShape::Box: AddBox(Quads, Faces); break;
+	case EArenaShape::Tube: AddTube(Quads); break;
+	case EArenaShape::Pit: AddPit(Quads); break;
 	}
 
 	TArray<TArray<int32>> EdgeLinks;
@@ -151,12 +151,16 @@ void FArena::Build(EArenaShape InShape)
 		Cell.Width = (Quad.Corners[1] - Quad.Corners[0]).Size();
 		Cell.Length = (Quad.Corners[3] - Quad.Corners[0]).Size();
 		Cell.Face = Faces.IsValidIndex(Index) ? Faces[Index] : 0;
-		if (Shape == EArenaShape::Pyramid)
+		if (Shape != EArenaShape::Pit && FVector::DotProduct(Cell.Normal, Shape == EArenaShape::Tube ? FVector(Cell.Position.X, Cell.Position.Y, 0.0) : Cell.Position) > 0.0)
+		{
+			Cell.Normal = Cell.Normal * -1.0;
+		}
+		if (Shape == EArenaShape::Pit)
 		{
 			constexpr double TierHeight = 45.0;
-			const int32 I = Index % PyramidSide;
-			const int32 J = Index / PyramidSide;
-			Cell.Height = FMath::Min(FMath::Min(I, PyramidSide - 1 - I), FMath::Min(J, PyramidSide - 1 - J));
+			const int32 I = Index % PitSide;
+			const int32 J = Index / PitSide;
+			Cell.Height = PitSide / 2 - FMath::Min(FMath::Min(I, PitSide - 1 - I), FMath::Min(J, PitSide - 1 - J));
 			Cell.Thickness = TierHeight * (Cell.Height + 1);
 			Cell.Position = Cell.Position + Cell.Normal * (TierHeight * Cell.Height);
 		}
