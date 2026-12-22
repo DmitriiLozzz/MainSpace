@@ -88,6 +88,7 @@ void UGardenSubsystem::StartBattle()
 	Battle = MakeUnique<FBattle>();
 	Battle->Start(State, Squad, Random.RandRange(1, 1000000000));
 	bResultApplied = false;
+	++BattleSerial;
 }
 
 void UGardenSubsystem::BattleAction(TFunctionRef<void(FBattle&)> Action)

@@ -46,6 +46,8 @@ public:
 
 	/** The running battle, or null while in the garden. */
 	const FBattle* GetBattle() const { return Battle.Get(); }
+	/** Changes with every new battle. */
+	int32 GetBattleSerial() const { return BattleSerial; }
 	void StartBattle();
 	void BattleAction(TFunctionRef<void(FBattle&)> Action);
 	void TickBattle(float DeltaTime);
@@ -66,6 +68,7 @@ private:
 	TArray<int32> Squad;
 	TUniquePtr<FBattle> Battle;
 	bool bResultApplied = false;
+	int32 BattleSerial = 0;
 	FDateTime LastUpdate;
 	FDateTime LastSave;
 	FRandomStream Random;

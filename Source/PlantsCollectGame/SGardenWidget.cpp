@@ -59,8 +59,8 @@ void SGardenWidget::Construct(const FArguments& InArgs)
 			Fighters += Garden->IsInSquad(Pot) ? 1 : 0;
 		}
 		const int32 Stage = Garden->GetState().Stage;
-		return FText::FromString(FString::Printf(TEXT("НА АРЕНУ! Бой %d%s, %s. Отряд %d/%d"), Stage,
-			FBattle::IsBossStage(Stage) ? TEXT(" - ЧЕМПИОН") : TEXT(""), FBattle::BiomeName(Stage), Fighters, FBattle::SquadLimit));
+		return FText::FromString(FString::Printf(TEXT("НА АРЕНУ! Бой %d%s: %s, %s. Отряд %d/%d"), Stage,
+			FBattle::IsBossStage(Stage) ? TEXT(" - ЧЕМПИОН") : TEXT(""), FArena::Name(FBattle::ShapeOf(Stage)), FBattle::BiomeName(Stage), Fighters, FBattle::SquadLimit));
 	});
 
 	const TAttribute<FText> VacationText = TAttribute<FText>::CreateLambda([this]()

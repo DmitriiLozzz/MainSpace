@@ -1,5 +1,6 @@
 #include "GardenGameMode.h"
 
+#include "ArenaActor.h"
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
@@ -25,6 +26,8 @@ void AGardenGameMode::BeginPlay()
 		return;
 	}
 
+	AArenaActor* Arena = GetWorld()->SpawnActor<AArenaActor>();
+	const TWeakObjectPtr<AArenaActor> WeakArena = Arena;
 	const TWeakObjectPtr<UGardenSubsystem> WeakGarden = Garden;
 	const auto ShowInBattle = [WeakGarden](bool bBattleScreen)
 	{
@@ -36,11 +39,12 @@ void AGardenGameMode::BeginPlay()
 	};
 	Screen = SNew(SOverlay)
 		+ SOverlay::Slot()[SNew(SGardenWidget).Garden(WeakGarden).Visibility(ShowInBattle(false))]
-		+ SOverlay::Slot()[SNew(SBattleWidget).Garden(WeakGarden).Visibility(ShowInBattle(true))];
+		+ SOverlay::Slot()[SNew(SBattleWidget).Garden(WeakGarden).Arena(WeakArena).Visibility(ShowInBattle(true))];
 	Viewport->AddViewportWidgetContent(Screen.ToSharedRef());
 
 	if (APlayerController* Player = GetWorld()->GetFirstPlayerController())
 	{
+		Player->SetViewTarget(Arena);
 		Player->SetShowMouseCursor(true);
 		Player->SetInputMode(FInputModeUIOnly());
 	}

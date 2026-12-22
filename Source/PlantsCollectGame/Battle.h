@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Math/RandomStream.h"
+#include "Arena.h"
 #include "GardenTypes.h"
 #include "PlantCatalog.h"
 
@@ -89,14 +90,13 @@ struct FBattleCell
 	float PopupTime = 0.f;
 };
 
-/** One turn-based fight on a grid. Pure rules without engine objects. */
+/** One turn-based fight on the surface of an arena. Pure rules without engine objects. */
 struct FBattle
 {
-	static constexpr int32 Size = 6;
-	static constexpr int32 CellCount = Size * Size;
 	static constexpr int32 SquadLimit = 3;
 
-	TArray<FBattleCell> Cells;
+	FArena Arena;
+	TArray<FBattleCell> Cells;	// Same indices as Arena.Cells.
 	TArray<FBattleUnit> Units;
 	TArray<FString> Log;
 	TArray<FGardenSeed> FoundSeeds;
@@ -113,6 +113,10 @@ struct FBattle
 	int32 Turn = 1;
 	int32 Selected = INDEX_NONE;
 	int32 SelectedAbility = INDEX_NONE;	// Slot of the selected unit, INDEX_NONE for the basic attack.
+
+	/** Unit the camera should show. The serial changes with every request. */
+	int32 FocusUnit = INDEX_NONE;
+	int32 FocusSerial = 0;
 
 	void Start(const FGardenState& State, const TArray<int32>& Squad, int32 Seed);
 
@@ -137,8 +141,7 @@ struct FBattle
 	bool StepEnemy();
 
 	static bool IsBossStage(int32 InStage) { return InStage % 3 == 0; }
-	/** Side edges are linked: leaving on the left brings you out on the right. */
-	static bool HasLinkedEdges(int32 InStage) { return InStage % 2 == 0; }
+	static EArenaShape ShapeOf(int32 InStage);
 	static const TCHAR* BiomeName(int32 InStage);
 	static const TCHAR* TileName(EBattleTile Tile);
 
@@ -146,16 +149,18 @@ private:
 	FRandomStream Random;
 	int32 Pity = 0;
 	float EnemyDelay = 0.f;
+	bool bEnemyShown = false;
 
-	static int32 X(int32 Cell) { return Cell % Size; }
-	static int32 Y(int32 Cell) { return Cell / Size; }
-	/** Signed shortest way along a row, possibly through the linked edges. */
-	int32 OffsetX(int32 From, int32 To) const;
-	int32 Distance(int32 A, int32 B) const;
-	int32 AreaDistance(int32 A, int32 B) const;
-	int32 Neighbour(int32 Cell, int32 DirX, int32 DirY) const;
+	int32 Distance(int32 A, int32 B) const { return Arena.Distance(A, B); }
+	int32 AreaDistance(int32 A, int32 B) const { return Arena.AreaDistance(A, B); }
 
-	void BuildBoard();
+	/** Attacking from a higher tier reaches one cell further. */
+	int32 HeightBonus(int32 From, int32 To) const { return Arena.Cells[From].Height > Arena.Cells[To].Height ? 1 : 0; }
+
+	void Focus(int32 Unit);
+	int32 NextEnemy() const;
+	TArray<int32> CellsAround(int32 Center) const;
+	void BuildBoard(const TArray<int32>& Reserved);
 	bool IsConnected() const;
 	void AddEnemy(int32 Cell, EBossKind Boss);
 	void RollPods();
