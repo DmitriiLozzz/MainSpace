@@ -32,6 +32,9 @@ namespace GardenRules
 	/** Adds a seed unless the bag is full. */
 	bool AddSeed(FGardenState& State, const FGardenSeed& Seed);
 
+	FString Buy(FGardenState& State, int32 Offer, FRandomStream& Random);
+	FString MerchantName(const FGardenState& State);
+
 	/** Tires and wounds a plant after a battle. */
 	void AfterBattle(FGardenPlant& Plant, bool bSurvived);
 

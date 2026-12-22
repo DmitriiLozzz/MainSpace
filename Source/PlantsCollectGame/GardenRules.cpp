@@ -21,11 +21,20 @@ namespace
 	constexpr float FreeSeedHours = 8.f;
 	constexpr int32 FreeSeedLimit = 3;
 	constexpr int32 SeedLimit = 30;
+	constexpr float MerchantHours = 3.f;
 	constexpr float PollinationGrowth = 8.f;
 	constexpr float FightEnergy = 25.f;
 
 	const TCHAR* const RarityNames[] = { TEXT("Обычное"), TEXT("Редкое"), TEXT("Эпическое"), TEXT("Легендарное"), TEXT("МИФИЧЕСКОЕ") };
 	const float RarityPower[] = { 100.f, 130.f, 170.f, 230.f, 320.f };
+
+	const int32 SeedPrice[] = { 10, 30, 90, 260, 700 };
+
+	const TCHAR* const MerchantNames[] = {
+		TEXT("Одноглазый Жмых с Ржавой орбиты"), TEXT("Мадам Пыльца из туманности Вдов"), TEXT("Братья Сучковы, рейс без номера"),
+		TEXT("Тихий Корень, система неизвестна"), TEXT("Капитан Компост, списан с флота")
+	};
+	constexpr int32 MerchantCount = sizeof(MerchantNames) / sizeof(MerchantNames[0]);
 
 	struct FTraitInfo
 	{
@@ -104,6 +113,38 @@ namespace
 		return Plant;
 	}
 
+	void Restock(FGardenState& State, FRandomStream& Random)
+	{
+		State.Merchant = Random.RandRange(0, MerchantCount - 1);
+		State.MerchantTimer = MerchantHours * Hour;
+		State.Offers.SetNum(0);
+
+		FMerchantOffer Contraband;
+		Contraband.Goods = EMerchantGoods::Contraband;
+		Contraband.Price = 25;
+		State.Offers.Add(Contraband);
+
+		FMerchantOffer Common;
+		Common.Seed.MinRarity = Random.FRand() < 0.7f ? EPlantRarity::Rare : EPlantRarity::Epic;
+		Common.Price = SeedPrice[static_cast<int32>(Common.Seed.MinRarity)];
+		State.Offers.Add(Common);
+
+		// The showpiece: usually too expensive, worth saving for.
+		FMerchantOffer Showpiece;
+		Showpiece.Seed.MinRarity = Random.FRand() < 0.12f ? EPlantRarity::Mythic : Random.FRand() < 0.4f ? EPlantRarity::Legendary : EPlantRarity::Epic;
+		Showpiece.Price = SeedPrice[static_cast<int32>(Showpiece.Seed.MinRarity)];
+		State.Offers.Add(Showpiece);
+
+		FGardenSeed GrownSeed;
+		GrownSeed.MinRarity = RollRarity(Random, true, 0);
+		FMerchantOffer Grown;
+		Grown.Goods = EMerchantGoods::Plant;
+		Grown.Plant = Generate(GrownSeed, Random);
+		Grown.Plant.Growth = 60.f;
+		Grown.Price = SeedPrice[static_cast<int32>(Grown.Plant.Rarity)] * 3 / 2;
+		State.Offers.Add(Grown);
+	}
+
 	void MoveToHerbarium(FGardenState& State, int32 Pot)
 	{
 		FHerbariumEntry Entry;
@@ -169,10 +210,18 @@ void Sanitize(FGardenState& State)
 	{
 		SanitizePlant(Entry.Plant);
 	}
+	for (FMerchantOffer& Offer : State.Offers)
+	{
+		SanitizePlant(Offer.Plant);
+	}
 }
 
 void Advance(FGardenState& State, double Seconds, FRandomStream& Random)
 {
+	if (State.Offers.Num() == 0)
+	{
+		Restock(State, Random);
+	}
 	if (State.bVacation)
 	{
 		return;
@@ -187,6 +236,12 @@ void Advance(FGardenState& State, double Seconds, FRandomStream& Random)
 		Left -= Step;
 
 		State.BeeCooldown = FMath::Max(0.f, State.BeeCooldown - Step);
+
+		State.MerchantTimer -= Step;
+		if (State.MerchantTimer <= 0.f)
+		{
+			Restock(State, Random);
+		}
 
 		if (State.Seeds.Num() < FreeSeedLimit)
 		{
@@ -295,6 +350,58 @@ bool AddSeed(FGardenState& State, const FGardenSeed& Seed)
 	}
 	State.Seeds.Add(Seed);
 	return true;
+}
+
+FString Buy(FGardenState& State, int32 Offer, FRandomStream& Random)
+{
+	if (!State.Offers.IsValidIndex(Offer) || State.Offers[Offer].bSold)
+	{
+		return FString();
+	}
+	FMerchantOffer& Item = State.Offers[Offer];
+	if (State.Coins < Item.Price)
+	{
+		return FString::Printf(TEXT("Не хватает монет: нужно %d"), Item.Price);
+	}
+
+	FString Result;
+	if (Item.Goods == EMerchantGoods::Plant)
+	{
+		if (!HasFreePot(State))
+		{
+			return TEXT("Для растения нужен свободный горшок");
+		}
+		for (FGardenPlant& Slot : State.Pots)
+		{
+			if (!Slot.bOccupied)
+			{
+				Slot = Item.Plant;
+				break;
+			}
+		}
+		Result = FString::Printf(TEXT("Новый боец в каюте: %s"), *Name(Item.Plant));
+	}
+	else
+	{
+		FGardenSeed Seed = Item.Seed;
+		if (Item.Goods == EMerchantGoods::Contraband)
+		{
+			Seed.MinRarity = RollRarity(Random, false, 0);
+		}
+		if (!AddSeed(State, Seed))
+		{
+			return TEXT("Мешочек семян полон");
+		}
+		Result = FString::Printf(TEXT("%s семечко ваше!"), RarityName(Seed.MinRarity));
+	}
+	State.Coins -= Item.Price;
+	Item.bSold = true;
+	return Result;
+}
+
+FString MerchantName(const FGardenState& State)
+{
+	return MerchantNames[FMath::Clamp(State.Merchant, 0, MerchantCount - 1)];
 }
 
 void AfterBattle(FGardenPlant& Plant, bool bSurvived)

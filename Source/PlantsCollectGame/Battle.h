@@ -15,7 +15,9 @@ enum class EBattleTile : uint8
 	Thorns,
 	Spores,
 	Bomb,
-	Seed
+	Seed,
+	Portal,	// Two linked cells.
+	Wormhole	// Returns a unit to where and how it was two turns ago, then collapses.
 };
 
 enum class EBattlePhase : uint8
@@ -40,8 +42,17 @@ struct FBattleAbility
 	int32 Cooldown = 0;
 };
 
+struct FBattleMoment
+{
+	int32 Cell = 0;
+	int32 Health = 1;
+};
+
 struct FBattleUnit
 {
+	/** State at the start of every own turn, for wormholes. */
+	TArray<FBattleMoment> History;
+
 	FString Name;
 	int32 Cell = 0;
 	int32 Pot = INDEX_NONE;
@@ -94,6 +105,9 @@ struct FBattle
 	TArray<FGardenSeed> Pods;
 	int32 ChosenPod = INDEX_NONE;
 
+	/** Coins thrown by the crowd: paid for spectacle, victory adds a prize. */
+	int32 Coins = 0;
+
 	EBattlePhase Phase = EBattlePhase::Player;
 	int32 Stage = 1;
 	int32 Turn = 1;
@@ -123,6 +137,8 @@ struct FBattle
 	bool StepEnemy();
 
 	static bool IsBossStage(int32 InStage) { return InStage % 3 == 0; }
+	/** Side edges are linked: leaving on the left brings you out on the right. */
+	static bool HasLinkedEdges(int32 InStage) { return InStage % 2 == 0; }
 	static const TCHAR* BiomeName(int32 InStage);
 	static const TCHAR* TileName(EBattleTile Tile);
 
@@ -133,9 +149,11 @@ private:
 
 	static int32 X(int32 Cell) { return Cell % Size; }
 	static int32 Y(int32 Cell) { return Cell / Size; }
-	static int32 Distance(int32 A, int32 B);
-	static int32 AreaDistance(int32 A, int32 B);
-	static int32 Neighbour(int32 Cell, int32 DirX, int32 DirY);
+	/** Signed shortest way along a row, possibly through the linked edges. */
+	int32 OffsetX(int32 From, int32 To) const;
+	int32 Distance(int32 A, int32 B) const;
+	int32 AreaDistance(int32 A, int32 B) const;
+	int32 Neighbour(int32 Cell, int32 DirX, int32 DirY) const;
 
 	void BuildBoard();
 	bool IsConnected() const;
@@ -143,6 +161,12 @@ private:
 	void RollPods();
 
 	bool IsTrap(int32 Cell) const;
+	bool StopsWalking(int32 Cell) const;
+
+	/** Where a unit ends up after stepping on a cell: differs for portals and wormholes. */
+	int32 Landing(int32 Unit, int32 Cell) const;
+	int32 CountEnemies() const;
+	void Cheer(int32 Amount, const TCHAR* Reason);
 	float TerrainFactor(const FBattleUnit& Unit, int32 Cell) const;
 	float DamageMultiplier(const FBattleUnit& Unit, int32 From, int32 Slot) const;
 	float ScoreAction(int32 Unit, int32 From, int32 Slot, int32 Cell) const;

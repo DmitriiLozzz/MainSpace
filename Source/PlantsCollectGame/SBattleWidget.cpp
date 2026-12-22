@@ -40,6 +40,8 @@ namespace
 		case EBattleTile::Spores: return TEXT("Споры: отравляют того, кто наступит");
 		case EBattleTile::Bomb: return TEXT("Гриб-бомба: взрыв 3x3 от удара или шага");
 		case EBattleTile::Seed: return TEXT("Семечко: подберите раньше врагов");
+		case EBattleTile::Portal: return TEXT("Портал: войдите и выйдете из второго. Врага можно втолкнуть");
+		case EBattleTile::Wormhole: return TEXT("Червоточина: вернёт туда, где боец был два хода назад, с тем же здоровьем. Срабатывает один раз");
 		default: return TEXT("");
 		}
 	}
@@ -188,6 +190,8 @@ FLinearColor SBattleWidget::CellColor(int32 Cell) const
 	case EBattleTile::Spores: return FLinearColor(0.18f, 0.22f, 0.02f);
 	case EBattleTile::Bomb: return FLinearColor(0.5f, 0.05f, 0.05f);
 	case EBattleTile::Seed: return FLinearColor(0.1f, 0.4f, 0.25f);
+	case EBattleTile::Portal: return FLinearColor(0.f, 0.3f, 0.6f);
+	case EBattleTile::Wormhole: return FLinearColor(0.35f, 0.02f, 0.5f);
 	default: return FLinearColor(0.06f, 0.05f, 0.035f);
 	}
 }
@@ -421,7 +425,8 @@ TSharedRef<SWidget> SBattleWidget::MakePanel()
 	{
 		const FBattle* Battle = GetBattle();
 		return Battle
-			? FText::FromString(FString::Printf(TEXT("Уровень %d: %s\nХод %d. %s"), Battle->Stage, FBattle::BiomeName(Battle->Stage), Battle->Turn,
+			? FText::FromString(FString::Printf(TEXT("Бой %d: %s%s\nМонеты: %d. Ход %d. %s"), Battle->Stage, FBattle::BiomeName(Battle->Stage),
+				FBattle::HasLinkedEdges(Battle->Stage) ? TEXT(" (левый и правый края связаны)") : TEXT(""), Battle->Coins, Battle->Turn,
 				Battle->Phase == EBattlePhase::Enemy ? TEXT("Ходят враги...") : TEXT("Ваш ход")))
 			: FText::GetEmpty();
 	});
@@ -514,7 +519,7 @@ TSharedRef<SWidget> SBattleWidget::MakePanel()
 			SNew(SBox)
 			.Visibility(ShowWhen([](const FBattle& Battle) { return Battle.Phase == EBattlePhase::Lost || Battle.ChosenPod != INDEX_NONE; }))
 			[
-				PrototypeUi::Button(Label(TEXT("В САД")), true, [this]()
+				PrototypeUi::Button(Label(TEXT("В КАЮТУ")), true, [this]()
 				{
 					if (UGardenSubsystem* Garden = GardenPtr.Get())
 					{

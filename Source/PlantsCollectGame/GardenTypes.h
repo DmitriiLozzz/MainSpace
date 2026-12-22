@@ -59,6 +59,26 @@ struct FHerbariumEntry
 	UPROPERTY() bool bSeedTaken = false;
 };
 
+UENUM()
+enum class EMerchantGoods : uint8
+{
+	Seed,
+	Plant,
+	Contraband	// A seed of unknown rarity.
+};
+
+USTRUCT()
+struct FMerchantOffer
+{
+	GENERATED_BODY()
+
+	UPROPERTY() EMerchantGoods Goods = EMerchantGoods::Seed;
+	UPROPERTY() FGardenSeed Seed;
+	UPROPERTY() FGardenPlant Plant;
+	UPROPERTY() int32 Price = 0;
+	UPROPERTY() bool bSold = false;
+};
+
 USTRUCT()
 struct FGardenState
 {
@@ -79,6 +99,14 @@ struct FGardenState
 
 	/** Pods opened since the last legendary: raises the chance of the next one. */
 	UPROPERTY() int32 Pity = 0;
+
+	UPROPERTY() int32 Coins = 0;
+
+	UPROPERTY() TArray<FMerchantOffer> Offers;
+	UPROPERTY() int32 Merchant = 0;
+
+	/** Seconds until the merchant flies away and the next one docks. */
+	UPROPERTY() float MerchantTimer = 0.f;
 
 	/** Vacation mode: garden time stands still. */
 	UPROPERTY() bool bVacation = false;

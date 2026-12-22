@@ -126,9 +126,10 @@ void UGardenSubsystem::ApplyBattleResult()
 	{
 		GardenRules::AddSeed(State, Seed);
 	}
+	State.Coins += Battle->Coins;
 	// A defeat steps back one stage, so the player can always gather strength.
 	State.Stage = Battle->Phase == EBattlePhase::Won ? State.Stage + 1 : FMath::Max(1, State.Stage - 1);
-	Message = TEXT("Отряд вернулся. Подлечите бойцов");
+	Message = FString::Printf(TEXT("Отряд вернулся в каюту, заработано монет: %d. Подлечите бойцов"), Battle->Coins);
 	Save();
 }
 

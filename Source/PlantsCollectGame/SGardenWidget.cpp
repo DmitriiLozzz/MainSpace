@@ -37,7 +37,7 @@ void SGardenWidget::Construct(const FArguments& InArgs)
 		const FString Bee = BeeMinutes > 0
 			? FString::Printf(TEXT("спит ещё %d ч %d мин"), BeeMinutes / 60, BeeMinutes % 60)
 			: FString(TEXT("можно будить!"));
-		return FText::FromString(FString::Printf(TEXT("Семена: %d    Пчёлка: %s"), State.Seeds.Num(), *Bee));
+		return FText::FromString(FString::Printf(TEXT("Монеты: %d    Семена: %d    Пчёлка: %s"), State.Coins, State.Seeds.Num(), *Bee));
 	});
 
 	const TAttribute<FText> MessageText = TAttribute<FText>::CreateLambda([this]()
@@ -59,8 +59,8 @@ void SGardenWidget::Construct(const FArguments& InArgs)
 			Fighters += Garden->IsInSquad(Pot) ? 1 : 0;
 		}
 		const int32 Stage = Garden->GetState().Stage;
-		return FText::FromString(FString::Printf(TEXT("В БОЙ! Уровень %d%s, %s. Отряд %d/%d"), Stage,
-			FBattle::IsBossStage(Stage) ? TEXT(" - БОСС") : TEXT(""), FBattle::BiomeName(Stage), Fighters, FBattle::SquadLimit));
+		return FText::FromString(FString::Printf(TEXT("НА АРЕНУ! Бой %d%s, %s. Отряд %d/%d"), Stage,
+			FBattle::IsBossStage(Stage) ? TEXT(" - ЧЕМПИОН") : TEXT(""), FBattle::BiomeName(Stage), Fighters, FBattle::SquadLimit));
 	});
 
 	const TAttribute<FText> VacationText = TAttribute<FText>::CreateLambda([this]()
@@ -88,6 +88,7 @@ void SGardenWidget::Construct(const FArguments& InArgs)
 			[
 				SNew(SScrollBox)
 				+ SScrollBox::Slot()[PotBox]
+				+ SScrollBox::Slot().Padding(8.f, 24.f)[MakeMerchant()]
 				+ SScrollBox::Slot().Padding(8.f, 24.f)[SAssignNew(HerbariumBox, SVerticalBox)]
 			]
 			+ SVerticalBox::Slot().AutoHeight()
@@ -287,6 +288,99 @@ TSharedRef<SWidget> SGardenWidget::MakePot(int32 Pot) const
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight()[EmptyPot]
 				+ SVerticalBox::Slot().AutoHeight()[Card]
+			]
+		];
+}
+
+const FMerchantOffer* SGardenWidget::GetOffer(int32 Index) const
+{
+	const UGardenSubsystem* Garden = GardenPtr.Get();
+	return Garden && Garden->GetState().Offers.IsValidIndex(Index) ? &Garden->GetState().Offers[Index] : nullptr;
+}
+
+TSharedRef<SWidget> SGardenWidget::MakeMerchant() const
+{
+	const TAttribute<FText> Title = TAttribute<FText>::CreateLambda([this]()
+	{
+		const UGardenSubsystem* Garden = GardenPtr.Get();
+		if (!Garden)
+		{
+			return FText::GetEmpty();
+		}
+		const FGardenState& State = Garden->GetState();
+		const int32 Minutes = FMath::CeilToInt32(State.MerchantTimer / 60.f);
+		return FText::FromString(FString::Printf(TEXT("В порту торговец: %s\nУлетает через %d ч %d мин"),
+			*GardenRules::MerchantName(State), Minutes / 60, Minutes % 60));
+	});
+
+	constexpr int32 OfferSlots = 4;
+	const TSharedRef<SWrapBox> OfferBox = SNew(SWrapBox).UseAllottedSize(true);
+	for (int32 Index = 0; Index < OfferSlots; ++Index)
+	{
+		OfferBox->AddSlot().Padding(8.f)[MakeOffer(Index)];
+	}
+	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[PrototypeUi::Text(Title, 24)]
+		+ SVerticalBox::Slot().AutoHeight()[OfferBox];
+}
+
+TSharedRef<SWidget> SGardenWidget::MakeOffer(int32 Index) const
+{
+	const TAttribute<FText> Description = TAttribute<FText>::CreateLambda([this, Index]()
+	{
+		const FMerchantOffer* Offer = GetOffer(Index);
+		if (!Offer)
+		{
+			return FText::GetEmpty();
+		}
+		switch (Offer->Goods)
+		{
+		case EMerchantGoods::Plant:
+			return FText::FromString(FString::Printf(TEXT("Выращенный боец: %s\n%s"), *GardenRules::Name(Offer->Plant), *GardenRules::Describe(Offer->Plant)));
+		case EMerchantGoods::Contraband:
+			return FText::FromString(TEXT("Контрабанда: семечко без ярлыка. Может быть чем угодно"));
+		default:
+			return FText::FromString(FString::Printf(TEXT("%s семечко"), GardenRules::RarityName(Offer->Seed.MinRarity)));
+		}
+	});
+	const TAttribute<FText> Price = TAttribute<FText>::CreateLambda([this, Index]()
+	{
+		const FMerchantOffer* Offer = GetOffer(Index);
+		if (!Offer)
+		{
+			return FText::GetEmpty();
+		}
+		return FText::FromString(Offer->bSold ? FString(TEXT("Продано")) : FString::Printf(TEXT("Купить: %d монет"), Offer->Price));
+	});
+	const TAttribute<bool> CanBuy = TAttribute<bool>::CreateLambda([this, Index]()
+	{
+		const FMerchantOffer* Offer = GetOffer(Index);
+		return Offer && !Offer->bSold && GardenPtr->GetState().Coins >= Offer->Price;
+	});
+
+	return SNew(SBox)
+		.WidthOverride(500.f)
+		[
+			SNew(SBorder)
+			.BorderImage(&WhiteBrush)
+			.BorderBackgroundColor_Lambda([this, Index]()
+			{
+				const FMerchantOffer* Offer = GetOffer(Index);
+				if (!Offer || Offer->Goods == EMerchantGoods::Contraband)
+				{
+					return FSlateColor(FLinearColor(0.05f, 0.05f, 0.06f));
+				}
+				return FSlateColor(PrototypeUi::RarityColor(Offer->Goods == EMerchantGoods::Plant ? Offer->Plant.Rarity : Offer->Seed.MinRarity));
+			})
+			.Padding(FMargin(16.f))
+			[
+				SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight()[PrototypeUi::Text(Description, 18)]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 8.f)
+				[
+					MakeButton(Price, CanBuy,
+						[Index](FGardenState& State, FRandomStream& Random) { return GardenRules::Buy(State, Index, Random); })
+				]
 			]
 		];
 }

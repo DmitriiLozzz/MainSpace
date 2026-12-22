@@ -32,6 +32,9 @@ private:
 	TSharedRef<SWidget> MakeSkipButton(const FString& Label, float Hours) const;
 	TSharedRef<SWidget> MakeBar(const FString& Label, FLinearColor Color, int32 Pot, float FGardenPlant::* Stat) const;
 	TSharedRef<SWidget> MakePot(int32 Pot) const;
+	const FMerchantOffer* GetOffer(int32 Index) const;
+	TSharedRef<SWidget> MakeMerchant() const;
+	TSharedRef<SWidget> MakeOffer(int32 Index) const;
 	void RebuildHerbarium();
 
 	TWeakObjectPtr<UGardenSubsystem> GardenPtr;
