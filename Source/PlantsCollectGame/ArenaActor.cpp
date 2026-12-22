@@ -279,6 +279,8 @@ void AArenaActor::Rebuild(const FBattle& Battle)
 	BuiltSerial = Garden->GetBattleSerial();
 	SeenFocus = Battle.FocusSerial;
 	Followed = Battle.FocusUnit;
+	AimTarget = INDEX_NONE;
+	bViewOutdated = false;
 	if (Battle.Units.IsValidIndex(Followed))
 	{
 		const FArenaCell& Cell = Battle.Arena.Cells[Battle.Units[Followed].Cell];
@@ -657,12 +659,38 @@ void AArenaActor::UpdateUnits(const FBattle& Battle, float DeltaSeconds)
 	}
 }
 
+void AArenaActor::AimAt(int32 Unit, int32 Enemy)
+{
+	Followed = Unit;
+	AimTarget = Enemy;
+}
+
+FVector AArenaActor::RollUp(const FVector& Normal) const
+{
+	// Where the current screen-up direction goes when the arena rolls the shortest way onto a new floor.
+	return FQuat::FindBetweenNormals(FloorNormal, Normal).RotateVector(FloorUp);
+}
+
+void AArenaActor::SetTargetView(double CornerDegrees)
+{
+	const double Tilt = FMath::DegreesToRadians(50.0);
+	const double Corner = FMath::DegreesToRadians(CornerDegrees);
+	const FVector Right = FVector::CrossProduct(FloorNormal, FloorUp);
+	const FVector Side = Right * FMath::Sin(Corner) - FloorUp * FMath::Cos(Corner);
+	const FVector From = FloorNormal * FMath::Cos(Tilt) + Side * FMath::Sin(Tilt);
+	TargetView = FRotationMatrix::MakeFromXZ(-From, FloorNormal).ToQuat();
+}
+
 void AArenaActor::TurnTo(const FBattle& Battle, int32 Cell)
 {
-	// Roll the arena the shortest way until the plane of the cell becomes the floor.
 	const FVector Normal = Battle.Arena.Cells[Cell].Normal;
-	FVector Up = FQuat::FindBetweenNormals(FloorNormal, Normal).RotateVector(FloorUp);
-	if (Battle.Arena.Shape == EArenaShape::Box)
+	FVector Up = RollUp(Normal);
+	const bool bTube = Battle.Arena.Shape == EArenaShape::Tube;
+	if (bTube)
+	{
+		Up = FVector(0.0, 0.0, Up.Z < -0.01 ? -1.0 : 1.0);
+	}
+	else
 	{
 		// Keep the room square to the screen.
 		const FVector Size = Up.GetAbs();
@@ -673,13 +701,20 @@ void AArenaActor::TurnTo(const FBattle& Battle, int32 Cell)
 	FloorNormal = Normal;
 	FloorUp = (Up - Normal * FVector::DotProduct(Up, Normal)).GetSafeNormal();
 
-	// Three-quarter view: from above and from a corner. A tube is seen more along its axis.
-	const double Tilt = FMath::DegreesToRadians(50.0);
-	const double Corner = FMath::DegreesToRadians(Battle.Arena.Shape == EArenaShape::Tube ? 25.0 : 45.0);
-	const FVector Right = FVector::CrossProduct(FloorNormal, FloorUp);
-	const FVector Side = Right * FMath::Sin(Corner) - FloorUp * FMath::Cos(Corner);
-	const FVector From = FloorNormal * FMath::Cos(Tilt) + Side * FMath::Sin(Tilt);
-	TargetView = FRotationMatrix::MakeFromXZ(-From, FloorNormal).ToQuat();
+	// Three-quarter view from a corner. A tube is seen more along its axis.
+	SetTargetView(bTube ? 25.0 : 45.0);
+}
+
+void AArenaActor::LineUp(const FBattle& Battle, int32 Cell, int32 EnemyCell)
+{
+	const FArenaCell& Stand = Battle.Arena.Cells[Cell];
+	FVector Way = Battle.Arena.Cells[EnemyCell].Position - Stand.Position;
+	Way = Way - Stand.Normal * FVector::DotProduct(Way, Stand.Normal);
+	// An enemy right overhead has no direction along the floor: keep the current one.
+	const FVector Up = Way.Size() > 20.0 ? Way.GetSafeNormal() : RollUp(Stand.Normal);
+	FloorNormal = Stand.Normal;
+	FloorUp = Up;
+	SetTargetView(0.0);
 }
 
 void AArenaActor::UpdateCamera(const FBattle& Battle, float DeltaSeconds)
@@ -688,13 +723,25 @@ void AArenaActor::UpdateCamera(const FBattle& Battle, float DeltaSeconds)
 	{
 		SeenFocus = Battle.FocusSerial;
 		Followed = Battle.FocusUnit;
+		bViewOutdated |= AimTarget != INDEX_NONE;
+		AimTarget = INDEX_NONE;
+	}
+	if (Visuals.IsValidIndex(AimTarget) && Visuals[AimTarget].Health <= 0)
+	{
+		AimTarget = INDEX_NONE;
+		bViewOutdated = true;
 	}
 	if (Visuals.IsValidIndex(Followed))
 	{
 		const int32 Cell = Visuals[Followed].Cell;
-		if (FVector::DotProduct(Battle.Arena.Cells[Cell].Normal, FloorNormal) < 0.999)
+		if (Visuals.IsValidIndex(AimTarget))
+		{
+			LineUp(Battle, Cell, Visuals[AimTarget].Cell);
+		}
+		else if (bViewOutdated || FVector::DotProduct(Battle.Arena.Cells[Cell].Normal, FloorNormal) < 0.999)
 		{
 			TurnTo(Battle, Cell);
+			bViewOutdated = false;
 		}
 	}
 	View = FQuat::Slerp(View, TargetView, FMath::Clamp(DeltaSeconds * TurnSpeed, 0.0, 1.0));

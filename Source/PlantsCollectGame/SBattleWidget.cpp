@@ -10,11 +10,14 @@
 #include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/Layout/SWrapBox.h"
 #include "Widgets/SBoxPanel.h"
+#include "Widgets/Notifications/SProgressBar.h"
 #include "Widgets/SOverlay.h"
 
 namespace
 {
 	constexpr int32 AbilitySlots = 5;
+	constexpr int32 EnemySlots = 8;
+	constexpr float PanelWidth = 560.f;
 
 	FString DescribeUnit(const FBattleUnit& Unit)
 	{
@@ -85,9 +88,14 @@ void SBattleWidget::Construct(const FArguments& InArgs)
 			.Arena(ArenaPtr)
 			.OnCellClicked(FOnArenaCellClicked::CreateSP(this, &SBattleWidget::ClickCell))
 		]
+		+ SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Top)
+		.Padding(TAttribute<FMargin>::CreateLambda([this]() { return FMargin(8.f, 8.f, bLandscape ? PanelWidth + 8.f : 8.f, 0.f); }))
+		[
+			MakeEnemyList()
+		]
 		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Fill)
 		[
-			SNew(SBox).WidthOverride(560.f).Visibility(ShowPanel(true))[MakeFrame()]
+			SNew(SBox).WidthOverride(PanelWidth).Visibility(ShowPanel(true))[MakeFrame()]
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Bottom)
 		[
@@ -102,7 +110,7 @@ void SBattleWidget::Tick(const FGeometry& AllottedGeometry, const double InCurre
 	bLandscape = AllottedGeometry.GetLocalSize().X >= AllottedGeometry.GetLocalSize().Y;
 	if (AArenaActor* Arena = ArenaPtr.Get())
 	{
-		Arena->SetViewOffset(bLandscape ? FVector2D(0.14, 0.0) : FVector2D(0.0, 0.42));
+		Arena->SetViewOffset(bLandscape ? FVector2D(0.14, -0.02) : FVector2D(0.0, 0.42));
 	}
 	UGardenSubsystem* Garden = GardenPtr.Get();
 	if (Garden && !IsBusy())
@@ -129,26 +137,100 @@ void SBattleWidget::ClickCell(int32 Cell)
 	}
 }
 
-void SBattleWidget::ShowNextEnemy()
+int32 SBattleWidget::GetListedEnemy(int32 Slot) const
 {
 	const FBattle* Battle = GetBattle();
-	AArenaActor* Arena = ArenaPtr.Get();
-	if (!Battle || !Arena)
+	if (!Battle || !ArenaPtr.IsValid())
+	{
+		return INDEX_NONE;
+	}
+	for (int32 Index = 0; Index < Battle->Units.Num(); ++Index)
+	{
+		if (!Battle->Units[Index].bPlayer && ArenaPtr->GetShownHealth(Index) > 0 && Slot-- == 0)
+		{
+			return Index;
+		}
+	}
+	return INDEX_NONE;
+}
+
+void SBattleWidget::AimAtEnemy(int32 Slot)
+{
+	const FBattle* Battle = GetBattle();
+	const int32 Enemy = GetListedEnemy(Slot);
+	if (Enemy == INDEX_NONE || IsBusy() || Battle->Phase != EBattlePhase::Player)
 	{
 		return;
 	}
-	const int32 Count = Battle->Units.Num();
-	for (int32 Step = 1; Step <= Count; ++Step)
+	InspectedCell = Battle->Units[Enemy].Cell;
+	if (GetSelected())
 	{
-		const int32 Index = (FMath::Max(0, LastShownEnemy) + Step) % Count;
-		if (!Battle->Units[Index].bPlayer && Battle->Units[Index].IsAlive())
-		{
-			LastShownEnemy = Index;
-			InspectedCell = Battle->Units[Index].Cell;
-			Arena->ShowUnit(Index);
-			return;
-		}
+		ArenaPtr->AimAt(Battle->Selected, Enemy);
 	}
+}
+
+TSharedRef<SWidget> SBattleWidget::MakeEnemyList()
+{
+	// Only the buttons catch clicks, the gaps between them belong to the arena.
+	const TSharedRef<SWrapBox> List = SNew(SWrapBox).UseAllottedSize(true).Visibility(EVisibility::SelfHitTestInvisible);
+	for (int32 Slot = 0; Slot < EnemySlots; ++Slot)
+	{
+		List->AddSlot().Padding(4.f)[MakeEnemy(Slot)];
+	}
+	return List;
+}
+
+TSharedRef<SWidget> SBattleWidget::MakeEnemy(int32 Slot)
+{
+	const TAttribute<FText> Label = TAttribute<FText>::CreateLambda([this, Slot]()
+	{
+		const int32 Enemy = GetListedEnemy(Slot);
+		if (Enemy == INDEX_NONE)
+		{
+			return FText::GetEmpty();
+		}
+		const FBattleUnit& Unit = GetBattle()->Units[Enemy];
+		return FText::FromString(FString::Printf(TEXT("%s%s
+%d/%d"), Unit.Boss != EBossKind::None ? TEXT("БОСС: ") : TEXT(""),
+			*Unit.Name, ArenaPtr->GetShownHealth(Enemy), Unit.MaxHealth));
+	});
+
+	return SNew(SBox)
+		.WidthOverride(230.f)
+		.Visibility_Lambda([this, Slot]() { return GetListedEnemy(Slot) != INDEX_NONE ? EVisibility::Visible : EVisibility::Collapsed; })
+		[
+			SNew(SBorder)
+			.BorderImage(&WhiteBrush)
+			.BorderBackgroundColor_Lambda([this, Slot]()
+			{
+				const int32 Enemy = GetListedEnemy(Slot);
+				const bool bAimed = Enemy != INDEX_NONE && ArenaPtr->GetAimTarget() == Enemy;
+				return FSlateColor(bAimed ? FLinearColor(1.f, 0.75f, 0.1f) : FLinearColor(0.35f, 0.03f, 0.03f));
+			})
+			.Padding(FMargin(4.f))
+			[
+				SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight()
+				[
+					PrototypeUi::Button(Label, true, [this, Slot]() { AimAtEnemy(Slot); })
+				]
+				+ SVerticalBox::Slot().AutoHeight()
+				[
+					SNew(SBox).HeightOverride(10.f)
+					[
+						SNew(SProgressBar)
+						.FillColorAndOpacity(FLinearColor(1.f, 0.15f, 0.1f))
+						.Percent_Lambda([this, Slot]() -> TOptional<float>
+						{
+							const int32 Enemy = GetListedEnemy(Slot);
+							return Enemy != INDEX_NONE
+								? static_cast<float>(ArenaPtr->GetShownHealth(Enemy)) / static_cast<float>(GetBattle()->Units[Enemy].MaxHealth)
+								: 0.f;
+						})
+					]
+				]
+			]
+		];
 }
 
 const FBattle* SBattleWidget::GetBattle() const
@@ -181,7 +263,7 @@ FString SBattleWidget::InspectText() const
 	{
 		return DescribeUnit(*Unit);
 	}
-	return Battle->Cells.IsValidIndex(InspectedCell) ? TileHelp(Battle->Cells[InspectedCell].Tile) : TEXT("Нажмите на своё растение (зелёное основание). Арена сама повернётся к нему");
+	return Battle->Cells.IsValidIndex(InspectedCell) ? TileHelp(Battle->Cells[InspectedCell].Tile) : TEXT("Нажмите на своё растение (зелёное основание). Арена сама повернётся к нему. Враг из списка сверху встанет с ним в линию");
 }
 
 FString SBattleWidget::ResultText() const
@@ -355,10 +437,6 @@ TSharedRef<SWidget> SBattleWidget::MakePanel()
 						Garden->BattleAction([](FBattle& Battle) { Battle.EndTurn(); });
 					}
 				})
-			]
-			+ SWrapBox::Slot().Padding(4.f)
-			[
-				PrototypeUi::Button(Label(TEXT("Показать врага")), true, [this]() { ShowNextEnemy(); })
 			]
 			+ SWrapBox::Slot().Padding(4.f)
 			[

@@ -29,9 +29,14 @@ private:
 	const FBattleUnit* GetSelected() const;
 	bool IsBusy() const;
 	void ClickCell(int32 Cell);
-	void ShowNextEnemy();
+	void AimAtEnemy(int32 Slot);
+
+	/** Unit index of the enemy shown in a slot of the list, or INDEX_NONE. */
+	int32 GetListedEnemy(int32 Slot) const;
 
 	TSharedRef<SWidget> MakePanel();
+	TSharedRef<SWidget> MakeEnemyList();
+	TSharedRef<SWidget> MakeEnemy(int32 Slot);
 	TSharedRef<SWidget> MakeAbility(int32 Slot);
 	TSharedRef<SWidget> MakePod(int32 Pod);
 
@@ -42,6 +47,5 @@ private:
 	FSlateColorBrush WhiteBrush;
 	TWeakObjectPtr<AArenaActor> ArenaPtr;
 	bool bLandscape = true;
-	int32 LastShownEnemy = INDEX_NONE;
 	int32 InspectedCell = INDEX_NONE;
 };

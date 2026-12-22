@@ -84,8 +84,12 @@ public:
 
 	void Zoom(double Steps);
 
-	/** Turns the arena to a unit until the battle asks to show another one. */
-	void ShowUnit(int32 Unit) { Followed = Unit; }
+	/**
+	 * Turns the arena so that the camera, a unit and its enemy line up, the enemy behind the unit.
+	 * Holds until the battle asks to show another unit.
+	 */
+	void AimAt(int32 Unit, int32 Enemy);
+	int32 GetAimTarget() const { return AimTarget; }
 
 	/** Moves the arena away from the interface panel: screen shift to the left and up, as a share of the screen width. */
 	void SetViewOffset(const FVector2D& Offset) { ViewOffset = Offset; }
@@ -118,6 +122,9 @@ private:
 	void UpdateUnits(const FBattle& Battle, float DeltaSeconds);
 	void UpdateCamera(const FBattle& Battle, float DeltaSeconds);
 	void TurnTo(const FBattle& Battle, int32 Cell);
+	void LineUp(const FBattle& Battle, int32 Cell, int32 EnemyCell);
+	FVector RollUp(const FVector& Normal) const;
+	void SetTargetView(double CornerDegrees);
 	void SetXRay(UStaticMeshComponent* Part, bool bXRay);
 	bool IsBetweenCameraAndArena(const FArenaCell& Cell) const;
 	void AddUnit(const FBattle& Battle, int32 Unit);
@@ -158,6 +165,8 @@ private:
 	int32 BuiltSerial = 0;
 	int32 SeenFocus = 0;
 	int32 Followed = INDEX_NONE;
+	int32 AimTarget = INDEX_NONE;
+	bool bViewOutdated = false;
 	FVector FloorNormal = FVector::UpVector;
 	FVector FloorUp = FVector::ForwardVector;	// Direction on the floor that points up on the screen.
 	FQuat View = FQuat::Identity;
