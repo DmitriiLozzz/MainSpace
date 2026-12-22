@@ -1,5 +1,7 @@
 ﻿#include "GardenRules.h"
 
+#include "PlantCatalog.h"
+
 namespace GardenRules
 {
 namespace
@@ -18,29 +20,12 @@ namespace
 	constexpr float BeeHours = 3.f;
 	constexpr float FreeSeedHours = 8.f;
 	constexpr int32 FreeSeedLimit = 3;
-	constexpr int32 SeedLimit = 9;
+	constexpr int32 SeedLimit = 30;
 	constexpr float PollinationGrowth = 8.f;
-	constexpr float FightEnergy = 50.f;
-	constexpr float FightGrowth = 25.f;
+	constexpr float FightEnergy = 25.f;
 
-	const TCHAR* const SpeciesNames[] = {
-		TEXT("Шипохвост"), TEXT("Лунный мак"), TEXT("Громовая репа"), TEXT("Кактус-боксёр"),
-		TEXT("Сонный папоротник"), TEXT("Медовая роза"), TEXT("Ледяной чеснок"), TEXT("Огнецвет"),
-		TEXT("Болотная лилия"), TEXT("Хищный тюльпан"), TEXT("Каменный мох"), TEXT("Звёздный лотос")
-	};
-
-	// Names only for now: effects arrive together with the battle.
-	const TCHAR* const AbilityNames[] = {
-		TEXT("Колючая броня"), TEXT("Ядовитая пыльца"), TEXT("Залп семенами"), TEXT("Глубокие корни"),
-		TEXT("Вампирский сок"), TEXT("Ослепляющий цвет"), TEXT("Лечащий нектар"), TEXT("Хлёсткая лоза"),
-		TEXT("Морозный лист"), TEXT("Искра"), TEXT("Каменная кора"), TEXT("Споры сна"),
-		TEXT("Двойной бутон"), TEXT("Болотный шаг"), TEXT("Солнечный удар"), TEXT("Лунное сияние"),
-		TEXT("Липкая смола"), TEXT("Зов пчёл"), TEXT("Взрывной плод"), TEXT("Второе дыхание"),
-		TEXT("Тень кроны"), TEXT("Цепкие усики"), TEXT("Едкая роса"), TEXT("Последний лепесток")
-	};
-
-	const TCHAR* const RarityNames[] = { TEXT("Обычное"), TEXT("Редкое"), TEXT("Эпическое"), TEXT("Легендарное") };
-	const float RarityPower[] = { 100.f, 130.f, 170.f, 230.f };
+	const TCHAR* const RarityNames[] = { TEXT("Обычное"), TEXT("Редкое"), TEXT("Эпическое"), TEXT("Легендарное"), TEXT("МИФИЧЕСКОЕ") };
+	const float RarityPower[] = { 100.f, 130.f, 170.f, 230.f, 320.f };
 
 	struct FTraitInfo
 	{
@@ -60,8 +45,6 @@ namespace
 		{ TEXT("Любимчик пчёл"),  1.0f, 1.0f, 1.00f, 2.f }
 	};
 
-	constexpr int32 SpeciesCount = sizeof(SpeciesNames) / sizeof(SpeciesNames[0]);
-	constexpr int32 AbilityCount = sizeof(AbilityNames) / sizeof(AbilityNames[0]);
 	constexpr int32 TraitCount = sizeof(Traits) / sizeof(Traits[0]);
 
 	float Percent(float Value)
@@ -76,11 +59,11 @@ namespace
 
 	void SanitizePlant(FGardenPlant& Plant)
 	{
-		Plant.Species = FMath::Clamp(Plant.Species, 0, SpeciesCount - 1);
+		Plant.Species = FMath::Clamp(Plant.Species, 0, PlantCatalog::SpeciesCount - 1);
 		Plant.Trait = FMath::Clamp(Plant.Trait, 0, TraitCount - 1);
 		for (int32& Ability : Plant.Abilities)
 		{
-			Ability = FMath::Clamp(Ability, 0, AbilityCount - 1);
+			Ability = FMath::Clamp(Ability, 0, PlantCatalog::AbilityCount - 1);
 		}
 	}
 
@@ -88,23 +71,35 @@ namespace
 	{
 		FGardenPlant Plant;
 		Plant.bOccupied = true;
-		Plant.Species = Random.RandRange(0, SpeciesCount - 1);
 		Plant.Trait = Random.RandRange(0, TraitCount - 1);
 
+		// An ordinary seed can still surprise.
 		const float Roll = Random.FRand();
-		Plant.Rarity = Roll < 0.02f ? EPlantRarity::Legendary
+		const EPlantRarity Rolled = Roll < 0.003f ? EPlantRarity::Mythic
+			: Roll < 0.02f ? EPlantRarity::Legendary
 			: Roll < 0.11f ? EPlantRarity::Epic
 			: Roll < 0.35f ? EPlantRarity::Rare
 			: EPlantRarity::Common;
+		Plant.Rarity = Rolled > Seed.MinRarity ? Rolled : Seed.MinRarity;
+
+		// Half of the legendary and all mythic plants are species that cannot be found otherwise.
+		const bool bUnique = Plant.Rarity == EPlantRarity::Mythic || (Plant.Rarity == EPlantRarity::Legendary && Random.FRand() < 0.5f);
+		Plant.Species = bUnique
+			? Random.RandRange(PlantCatalog::CommonSpeciesCount, PlantCatalog::SpeciesCount - 1)
+			: Random.RandRange(0, PlantCatalog::CommonSpeciesCount - 1);
 
 		if (Seed.InheritedAbility != INDEX_NONE)
 		{
-			Plant.Abilities.Add(FMath::Clamp(Seed.InheritedAbility, 0, AbilityCount - 1));
+			Plant.Abilities.Add(FMath::Clamp(Seed.InheritedAbility, 0, PlantCatalog::AbilityCount - 1));
+		}
+		if (Plant.Rarity == EPlantRarity::Mythic)
+		{
+			Plant.Abilities.AddUnique(Random.RandRange(PlantCatalog::CommonAbilityCount, PlantCatalog::AbilityCount - 1));
 		}
 		const int32 Wanted = Plant.Rarity >= EPlantRarity::Epic ? 3 : 2;
 		while (Plant.Abilities.Num() < Wanted)
 		{
-			Plant.Abilities.AddUnique(Random.RandRange(0, AbilityCount - 1));
+			Plant.Abilities.AddUnique(Random.RandRange(0, PlantCatalog::CommonAbilityCount - 1));
 		}
 		return Plant;
 	}
@@ -227,7 +222,7 @@ FString PlantSeed(FGardenState& State, int32 Pot, FRandomStream& Random)
 	const FGardenSeed Seed = State.Seeds.Last();
 	State.Seeds.RemoveAt(State.Seeds.Num() - 1);
 	State.Pots[Pot] = Generate(Seed, Random);
-	return FString::Printf(TEXT("Проросло: %s! %s"), *Name(State.Pots[Pot]), RarityNames[static_cast<int32>(State.Pots[Pot].Rarity)]);
+	return FString::Printf(TEXT("Проросло: %s! %s"), *Name(State.Pots[Pot]), RarityName(State.Pots[Pot].Rarity));
 }
 
 FString Water(FGardenState& State, int32 Pot)
@@ -276,35 +271,39 @@ FString Tend(FGardenState& State, int32 Pot)
 	return FString::Printf(TEXT("%s: раны обработаны, теперь отдыхает"), *Name(*Plant));
 }
 
-FString Fight(FGardenState& State, int32 Pot, FRandomStream& Random)
+EPlantRarity RollRarity(FRandomStream& Random, bool bBoss, int32 Pity)
 {
-	FGardenPlant* Plant = Find(State, Pot);
-	if (!Plant || !CanFight(*Plant))
-	{
-		return TEXT("Растение не готово к бою");
-	}
+	const float Bonus = 0.01f * FMath::Max(0, Pity - 5);
+	const float Mythic = bBoss ? 0.03f : 0.005f;
+	const float Legendary = Mythic + (bBoss ? 0.14f : 0.035f) + Bonus;
+	const float Epic = Legendary + (bBoss ? 0.38f : 0.11f);
+	const float Rare = Epic + (bBoss ? 1.f : 0.3f);
 
-	// Placeholder until the tactical battle exists.
-	const float Strength = Power(*Plant);
-	const float Enemy = Random.FRandRange(40.f, 160.f);
-	const bool bWon = Random.FRand() < Strength / (Strength + Enemy);
+	const float Roll = Random.FRand();
+	return Roll < Mythic ? EPlantRarity::Mythic
+		: Roll < Legendary ? EPlantRarity::Legendary
+		: Roll < Epic ? EPlantRarity::Epic
+		: Roll < Rare ? EPlantRarity::Rare
+		: EPlantRarity::Common;
+}
 
-	Plant->Energy = Percent(Plant->Energy - FightEnergy);
-	Plant->Water = Percent(Plant->Water - 20.f);
-	// A fight wounds but never kills.
-	Plant->Vitality = FMath::Max(FMath::Min(Plant->Vitality, 5.f), Plant->Vitality - (bWon ? 5.f : 15.f));
-	Plant->bNeedsCare = true;
-
-	if (!bWon)
-	{
-		return FString::Printf(TEXT("%s: поражение. Растению нужна забота"), *Name(*Plant));
-	}
+bool AddSeed(FGardenState& State, const FGardenSeed& Seed)
+{
 	if (State.Seeds.Num() >= SeedLimit)
 	{
-		return FString::Printf(TEXT("%s: победа! Но мешочек семян полон"), *Name(*Plant));
+		return false;
 	}
-	State.Seeds.Add(FGardenSeed());
-	return FString::Printf(TEXT("%s: победа! Найдено семечко"), *Name(*Plant));
+	State.Seeds.Add(Seed);
+	return true;
+}
+
+void AfterBattle(FGardenPlant& Plant, bool bSurvived)
+{
+	Plant.Energy = Percent(Plant.Energy - FightEnergy);
+	Plant.Water = Percent(Plant.Water - 10.f);
+	// A battle wounds but never kills.
+	Plant.Vitality = FMath::Max(FMath::Min(Plant.Vitality, 5.f), Plant.Vitality - (bSurvived ? 5.f : 20.f));
+	Plant.bNeedsCare = true;
 }
 
 FString Release(FGardenState& State, int32 Pot)
@@ -374,7 +373,7 @@ FString TakeSeed(FGardenState& State, int32 Entry, FRandomStream& Random)
 
 bool CanFight(const FGardenPlant& Plant)
 {
-	return Plant.bOccupied && !Plant.bNeedsCare && Plant.Energy >= FightEnergy && Plant.Growth >= FightGrowth;
+	return Plant.bOccupied && !Plant.bNeedsCare && Plant.Energy >= FightEnergy;
 }
 
 bool HasFreePot(const FGardenState& State)
@@ -391,7 +390,7 @@ bool HasFreePot(const FGardenState& State)
 
 int32 AdsToRevive(const FGardenPlant& Plant)
 {
-	return Plant.Rarity == EPlantRarity::Legendary ? 3 : Plant.Rarity == EPlantRarity::Epic ? 2 : 1;
+	return Plant.Rarity >= EPlantRarity::Legendary ? 3 : Plant.Rarity == EPlantRarity::Epic ? 2 : 1;
 }
 
 float Power(const FGardenPlant& Plant)
@@ -402,18 +401,24 @@ float Power(const FGardenPlant& Plant)
 		* (0.5f + 0.005f * Plant.Energy);
 }
 
+const TCHAR* RarityName(EPlantRarity Rarity)
+{
+	return RarityNames[static_cast<int32>(Rarity)];
+}
+
 FString Name(const FGardenPlant& Plant)
 {
-	return SpeciesNames[Plant.Species];
+	return PlantCatalog::Species(Plant.Species).Name;
 }
 
 FString Describe(const FGardenPlant& Plant)
 {
-	FString Text = FString::Printf(TEXT("%s, %s"), RarityNames[static_cast<int32>(Plant.Rarity)], Traits[Plant.Trait].Name);
+	FString Text = FString::Printf(TEXT("%s, %s, стихия: %s"), RarityName(Plant.Rarity), Traits[Plant.Trait].Name,
+		PlantCatalog::ElementName(PlantCatalog::Species(Plant.Species).Element));
 	for (const int32 Ability : Plant.Abilities)
 	{
-		Text += TEXT("\n- ");
-		Text += AbilityNames[Ability];
+		const FAbilityInfo& Info = PlantCatalog::Ability(Ability);
+		Text += FString::Printf(TEXT("\n- %s: %s"), Info.Name, Info.Description);
 	}
 	return Text;
 }
@@ -426,7 +431,7 @@ FString Status(const FGardenPlant& Plant)
 	if (Plant.Vitality < 50.f) return TEXT("Вянет");
 	if (Plant.Water <= ComfortWater) return TEXT("Хочет пить");
 	if (Plant.Energy < FightEnergy) return TEXT("Устало, отдыхает");
-	if (Plant.Growth < FightGrowth) return TEXT("Ещё росток");
+	if (Plant.Growth < 25.f) return TEXT("Росток: в бою пока слабоват");
 	return TEXT("Довольно, готово к бою");
 }
 }

@@ -2,29 +2,13 @@
 
 #include "GardenRules.h"
 #include "GardenSubsystem.h"
-#include "Styling/CoreStyle.h"
-#include "Widgets/Input/SButton.h"
+#include "PrototypeUi.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/Layout/SWrapBox.h"
 #include "Widgets/Notifications/SProgressBar.h"
 #include "Widgets/SBoxPanel.h"
-#include "Widgets/Text/STextBlock.h"
-
-namespace
-{
-	FLinearColor RarityColor(EPlantRarity Rarity)
-	{
-		switch (Rarity)
-		{
-		case EPlantRarity::Rare: return FLinearColor(0.02f, 0.08f, 0.25f);
-		case EPlantRarity::Epic: return FLinearColor(0.14f, 0.03f, 0.25f);
-		case EPlantRarity::Legendary: return FLinearColor(0.35f, 0.16f, 0.01f);
-		default: return FLinearColor(0.03f, 0.12f, 0.04f);
-		}
-	}
-}
 
 SGardenWidget::SGardenWidget()
 	: WhiteBrush(FLinearColor::White)
@@ -62,6 +46,23 @@ void SGardenWidget::Construct(const FArguments& InArgs)
 		return Garden ? FText::FromString(Garden->GetMessage()) : FText::GetEmpty();
 	});
 
+	const TAttribute<FText> BattleText = TAttribute<FText>::CreateLambda([this]()
+	{
+		const UGardenSubsystem* Garden = GardenPtr.Get();
+		if (!Garden)
+		{
+			return FText::GetEmpty();
+		}
+		int32 Fighters = 0;
+		for (int32 Pot = 0; Pot < GardenRules::PotCount; ++Pot)
+		{
+			Fighters += Garden->IsInSquad(Pot) ? 1 : 0;
+		}
+		const int32 Stage = Garden->GetState().Stage;
+		return FText::FromString(FString::Printf(TEXT("В БОЙ! Уровень %d%s, %s. Отряд %d/%d"), Stage,
+			FBattle::IsBossStage(Stage) ? TEXT(" - БОСС") : TEXT(""), FBattle::BiomeName(Stage), Fighters, FBattle::SquadLimit));
+	});
+
 	const TAttribute<FText> VacationText = TAttribute<FText>::CreateLambda([this]()
 	{
 		const UGardenSubsystem* Garden = GardenPtr.Get();
@@ -77,8 +78,12 @@ void SGardenWidget::Construct(const FArguments& InArgs)
 		.Padding(FMargin(12.f, 48.f, 12.f, 24.f))
 		[
 			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight().Padding(8.f)[MakeText(Header, 26)]
-			+ SVerticalBox::Slot().AutoHeight().Padding(8.f)[MakeText(MessageText, 22)]
+			+ SVerticalBox::Slot().AutoHeight().Padding(8.f)[PrototypeUi::Text(Header, 26)]
+			+ SVerticalBox::Slot().AutoHeight().Padding(8.f)[PrototypeUi::Text(MessageText, 22)]
+			+ SVerticalBox::Slot().AutoHeight().Padding(8.f)
+			[
+				MakeCommand(BattleText, true, [](UGardenSubsystem& Garden) { Garden.StartBattle(); })
+			]
 			+ SVerticalBox::Slot().FillHeight(1.f)
 			[
 				SNew(SScrollBox)
@@ -122,54 +127,26 @@ const FGardenPlant* SGardenWidget::GetPlant(int32 Pot) const
 	return Plant.bOccupied ? &Plant : nullptr;
 }
 
-TSharedRef<SWidget> SGardenWidget::MakeText(TAttribute<FText> Text, int32 Size) const
+TSharedRef<SWidget> SGardenWidget::MakeCommand(TAttribute<FText> Label, TAttribute<bool> Enabled, TFunction<void(UGardenSubsystem&)> Command) const
 {
-	return SNew(STextBlock)
-		.Text(Text)
-		.Font(FCoreStyle::GetDefaultFontStyle("Regular", Size))
-		.ColorAndOpacity(FLinearColor::White)
-		.AutoWrapText(true);
+	const TWeakObjectPtr<UGardenSubsystem> WeakGarden = GardenPtr;
+	return PrototypeUi::Button(Label, Enabled, [WeakGarden, Command]()
+	{
+		if (UGardenSubsystem* Garden = WeakGarden.Get())
+		{
+			Command(*Garden);
+		}
+	});
 }
 
 TSharedRef<SWidget> SGardenWidget::MakeButton(TAttribute<FText> Label, TAttribute<bool> Enabled, FAction Action) const
 {
-	const TWeakObjectPtr<UGardenSubsystem> WeakGarden = GardenPtr;
-	return SNew(SButton)
-		.IsEnabled(Enabled)
-		.ContentPadding(FMargin(14.f, 10.f))
-		.OnClicked_Lambda([WeakGarden, Action]()
-		{
-			if (UGardenSubsystem* Garden = WeakGarden.Get())
-			{
-				Garden->Run(Action);
-			}
-			return FReply::Handled();
-		})
-		[
-			SNew(STextBlock)
-			.Text(Label)
-			.Font(FCoreStyle::GetDefaultFontStyle("Bold", 18))
-		];
+	return MakeCommand(Label, Enabled, [Action](UGardenSubsystem& Garden) { Garden.Run(Action); });
 }
 
 TSharedRef<SWidget> SGardenWidget::MakeSkipButton(const FString& Label, float Hours) const
 {
-	const TWeakObjectPtr<UGardenSubsystem> WeakGarden = GardenPtr;
-	return SNew(SButton)
-		.ContentPadding(FMargin(14.f, 10.f))
-		.OnClicked_Lambda([WeakGarden, Hours]()
-		{
-			if (UGardenSubsystem* Garden = WeakGarden.Get())
-			{
-				Garden->SkipHours(Hours);
-			}
-			return FReply::Handled();
-		})
-		[
-			SNew(STextBlock)
-			.Text(FText::FromString(Label))
-			.Font(FCoreStyle::GetDefaultFontStyle("Bold", 18))
-		];
+	return MakeCommand(FText::FromString(Label), true, [Hours](UGardenSubsystem& Garden) { Garden.SkipHours(Hours); });
 }
 
 TSharedRef<SWidget> SGardenWidget::MakeBar(const FString& Label, FLinearColor Color, int32 Pot, float FGardenPlant::* Stat) const
@@ -177,7 +154,7 @@ TSharedRef<SWidget> SGardenWidget::MakeBar(const FString& Label, FLinearColor Co
 	return SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 		[
-			SNew(SBox).WidthOverride(130.f)[MakeText(FText::FromString(Label), 16)]
+			SNew(SBox).WidthOverride(130.f)[PrototypeUi::Text(FText::FromString(Label), 16)]
 		]
 		+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
 		[
@@ -227,10 +204,16 @@ TSharedRef<SWidget> SGardenWidget::MakePot(int32 Pot) const
 		return Garden && Garden->GetState().BeeCooldown <= 0.f;
 	});
 
+	const TAttribute<FText> SquadText = TAttribute<FText>::CreateLambda([this, Pot]()
+	{
+		const UGardenSubsystem* Garden = GardenPtr.Get();
+		return FText::FromString(Garden && Garden->IsInSquad(Pot) ? TEXT("[В ОТРЯДЕ] убрать") : TEXT("В отряд"));
+	});
+
 	const TSharedRef<SWidget> EmptyPot =
 		SNew(SVerticalBox)
 		.Visibility_Lambda([this, Pot]() { return GetPlant(Pot) ? EVisibility::Collapsed : EVisibility::Visible; })
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 8.f)[MakeText(Label(TEXT("Пустой горшок")), 22)]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 8.f)[PrototypeUi::Text(Label(TEXT("Пустой горшок")), 22)]
 		+ SVerticalBox::Slot().AutoHeight()
 		[
 			MakeButton(Label(TEXT("Посадить семечко")), HasSeed,
@@ -261,8 +244,8 @@ TSharedRef<SWidget> SGardenWidget::MakePot(int32 Pot) const
 		]
 		+ SWrapBox::Slot().Padding(4.f)
 		[
-			MakeButton(Label(TEXT("В бой")), PlantCheck([](const FGardenPlant& Plant) { return GardenRules::CanFight(Plant); }),
-				[Pot](FGardenState& State, FRandomStream& Random) { return GardenRules::Fight(State, Pot, Random); })
+			MakeCommand(SquadText, PlantCheck([](const FGardenPlant& Plant) { return GardenRules::CanFight(Plant); }),
+				[Pot](UGardenSubsystem& Garden) { Garden.ToggleSquad(Pot); })
 		]
 		+ SWrapBox::Slot().Padding(4.f)
 		[
@@ -275,13 +258,13 @@ TSharedRef<SWidget> SGardenWidget::MakePot(int32 Pot) const
 		.Visibility_Lambda([this, Pot]() { return GetPlant(Pot) ? EVisibility::Visible : EVisibility::Collapsed; })
 		+ SVerticalBox::Slot().AutoHeight()
 		[
-			MakeText(PlantText([](const FGardenPlant& Plant)
+			PrototypeUi::Text(PlantText([](const FGardenPlant& Plant)
 			{
 				return FString::Printf(TEXT("%s   сила %d"), *GardenRules::Name(Plant), FMath::RoundToInt32(GardenRules::Power(Plant)));
 			}), 24)
 		]
-		+ SVerticalBox::Slot().AutoHeight()[MakeText(PlantText([](const FGardenPlant& Plant) { return GardenRules::Status(Plant); }), 20)]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f)[MakeText(PlantText([](const FGardenPlant& Plant) { return GardenRules::Describe(Plant); }), 16)]
+		+ SVerticalBox::Slot().AutoHeight()[PrototypeUi::Text(PlantText([](const FGardenPlant& Plant) { return GardenRules::Status(Plant); }), 20)]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f)[PrototypeUi::Text(PlantText([](const FGardenPlant& Plant) { return GardenRules::Describe(Plant); }), 16)]
 		+ SVerticalBox::Slot().AutoHeight()[MakeBar(TEXT("Вода"), FLinearColor(0.1f, 0.4f, 1.f), Pot, &FGardenPlant::Water)]
 		+ SVerticalBox::Slot().AutoHeight()[MakeBar(TEXT("Здоровье"), FLinearColor(0.9f, 0.15f, 0.15f), Pot, &FGardenPlant::Vitality)]
 		+ SVerticalBox::Slot().AutoHeight()[MakeBar(TEXT("Бодрость"), FLinearColor(1.f, 0.7f, 0.1f), Pot, &FGardenPlant::Energy)]
@@ -297,7 +280,7 @@ TSharedRef<SWidget> SGardenWidget::MakePot(int32 Pot) const
 			.BorderBackgroundColor_Lambda([this, Pot]()
 			{
 				const FGardenPlant* Plant = GetPlant(Pot);
-				return FSlateColor(Plant ? RarityColor(Plant->Rarity) : FLinearColor(0.04f, 0.03f, 0.02f));
+				return FSlateColor(Plant ? PrototypeUi::RarityColor(Plant->Rarity) : FLinearColor(0.04f, 0.03f, 0.02f));
 			})
 			.Padding(FMargin(16.f))
 			[
@@ -332,7 +315,7 @@ void SGardenWidget::RebuildHerbarium()
 	HerbariumBox->ClearChildren();
 	HerbariumBox->AddSlot().AutoHeight()
 	[
-		MakeText(FText::FromString(FString::Printf(TEXT("Гербарий: %d"), Current.Herbarium.Num())), 26)
+		PrototypeUi::Text(FText::FromString(FString::Printf(TEXT("Гербарий: %d"), Current.Herbarium.Num())), 26)
 	];
 
 	for (int32 Index = Current.Herbarium.Num() - 1; Index >= 0; --Index)
@@ -351,11 +334,11 @@ void SGardenWidget::RebuildHerbarium()
 		[
 			SNew(SBorder)
 			.BorderImage(&WhiteBrush)
-			.BorderBackgroundColor(RarityColor(Entry.Plant.Rarity))
+			.BorderBackgroundColor(PrototypeUi::RarityColor(Entry.Plant.Rarity))
 			.Padding(FMargin(16.f))
 			[
 				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight()[MakeText(Title, 18)]
+				+ SVerticalBox::Slot().AutoHeight()[PrototypeUi::Text(Title, 18)]
 				+ SVerticalBox::Slot().AutoHeight()
 				[
 					SNew(SWrapBox).UseAllottedSize(true)

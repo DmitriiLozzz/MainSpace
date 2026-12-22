@@ -6,6 +6,8 @@
 #include "Math/RandomStream.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Templates/Function.h"
+#include "Templates/UniquePtr.h"
+#include "Battle.h"
 #include "GardenTypes.h"
 #include "GardenSubsystem.generated.h"
 
@@ -38,14 +40,32 @@ public:
 	/** Testing aid: fast-forwards the garden. */
 	void SkipHours(float Hours);
 
+	// Squad: pots whose plants go to the next battle.
+	bool IsInSquad(int32 Pot) const;
+	void ToggleSquad(int32 Pot);
+
+	/** The running battle, or null while in the garden. */
+	const FBattle* GetBattle() const { return Battle.Get(); }
+	void StartBattle();
+	void BattleAction(TFunctionRef<void(FBattle&)> Action);
+	void TickBattle(float DeltaTime);
+	void OpenPod(int32 Pod);
+	void CloseBattle();
+
 private:
 	bool Tick(float DeltaTime);
 	void CatchUp();
 	void Save();
 
+	/** Once the battle is over, brings its results into the garden. */
+	void ApplyBattleResult();
+
 	UPROPERTY() FGardenState State;
 
 	FString Message;
+	TArray<int32> Squad;
+	TUniquePtr<FBattle> Battle;
+	bool bResultApplied = false;
 	FDateTime LastUpdate;
 	FDateTime LastSave;
 	FRandomStream Random;

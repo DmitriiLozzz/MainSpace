@@ -1,0 +1,164 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Math/RandomStream.h"
+#include "GardenTypes.h"
+#include "PlantCatalog.h"
+
+enum class EBattleTile : uint8
+{
+	Ground,
+	Rock,
+	Swamp,
+	Sun,
+	Shade,
+	Thorns,
+	Spores,
+	Bomb,
+	Seed
+};
+
+enum class EBattlePhase : uint8
+{
+	Player,
+	Enemy,
+	Won,
+	Lost
+};
+
+enum class EBossKind : uint8
+{
+	None,
+	WeedKing,	// Summons weeds.
+	RottenPumpkin,	// Marks an area that explodes a turn later.
+	HungryMaw	// Drags the farthest plant to itself.
+};
+
+struct FBattleAbility
+{
+	int32 Id = 0;
+	int32 Cooldown = 0;
+};
+
+struct FBattleUnit
+{
+	FString Name;
+	int32 Cell = 0;
+	int32 Pot = INDEX_NONE;
+	bool bPlayer = false;
+	EBossKind Boss = EBossKind::None;
+	EPlantElement Element = EPlantElement::Earth;
+	EPlantRarity Rarity = EPlantRarity::Common;
+	TArray<FBattleAbility> Abilities;
+
+	int32 MaxHealth = 1;
+	int32 Health = 1;
+	int32 Attack = 1;
+	int32 Range = 1;
+	int32 Move = 3;
+
+	int32 Shield = 0;
+	int32 Poison = 0;
+	int32 Sleep = 0;
+	int32 Root = 0;
+	bool bMoved = false;
+	bool bActed = false;
+	bool bSecondWindUsed = false;
+	bool bEnraged = false;
+
+	bool IsAlive() const { return Health > 0; }
+	bool Has(int32 AbilityId) const;
+};
+
+struct FBattleCell
+{
+	EBattleTile Tile = EBattleTile::Ground;
+	bool bMarked = false;	// Will explode at the start of the next enemy turn.
+	FString Popup;
+	float PopupTime = 0.f;
+};
+
+/** One turn-based fight on a grid. Pure rules without engine objects. */
+struct FBattle
+{
+	static constexpr int32 Size = 6;
+	static constexpr int32 CellCount = Size * Size;
+	static constexpr int32 SquadLimit = 3;
+
+	TArray<FBattleCell> Cells;
+	TArray<FBattleUnit> Units;
+	TArray<FString> Log;
+	TArray<FGardenSeed> FoundSeeds;
+
+	/** Victory reward: the player opens one of three pods. */
+	TArray<FGardenSeed> Pods;
+	int32 ChosenPod = INDEX_NONE;
+
+	EBattlePhase Phase = EBattlePhase::Player;
+	int32 Stage = 1;
+	int32 Turn = 1;
+	int32 Selected = INDEX_NONE;
+	int32 SelectedAbility = INDEX_NONE;	// Slot of the selected unit, INDEX_NONE for the basic attack.
+
+	void Start(const FGardenState& State, const TArray<int32>& Squad, int32 Seed);
+
+	// Player input.
+	void Click(int32 Cell);
+	void SelectAbility(int32 Slot);
+	void EndTurn();
+	void Retreat();
+
+	/** Advances popups and plays enemy moves one by one. */
+	void Tick(float DeltaTime);
+
+	// Queries.
+	int32 UnitAt(int32 Cell) const;
+	TArray<int32> Reach(int32 Unit) const;
+	bool IsValidTarget(int32 Unit, int32 From, int32 Slot, int32 Cell) const;
+	int32 PreviewDamage(int32 Unit, int32 From, int32 Slot, int32 Target) const;
+	bool IsOver() const { return Phase == EBattlePhase::Won || Phase == EBattlePhase::Lost; }
+
+	/** Picks and plays the best move for a unit of either side. */
+	void PlayUnit(int32 Unit);
+	bool StepEnemy();
+
+	static bool IsBossStage(int32 InStage) { return InStage % 3 == 0; }
+	static const TCHAR* BiomeName(int32 InStage);
+	static const TCHAR* TileName(EBattleTile Tile);
+
+private:
+	FRandomStream Random;
+	int32 Pity = 0;
+	float EnemyDelay = 0.f;
+
+	static int32 X(int32 Cell) { return Cell % Size; }
+	static int32 Y(int32 Cell) { return Cell / Size; }
+	static int32 Distance(int32 A, int32 B);
+	static int32 AreaDistance(int32 A, int32 B);
+	static int32 Neighbour(int32 Cell, int32 DirX, int32 DirY);
+
+	void BuildBoard();
+	bool IsConnected() const;
+	void AddEnemy(int32 Cell, EBossKind Boss);
+	void RollPods();
+
+	bool IsTrap(int32 Cell) const;
+	float TerrainFactor(const FBattleUnit& Unit, int32 Cell) const;
+	float DamageMultiplier(const FBattleUnit& Unit, int32 From, int32 Slot) const;
+	float ScoreAction(int32 Unit, int32 From, int32 Slot, int32 Cell) const;
+	float ScorePosition(int32 Unit, int32 Cell) const;
+
+	void MoveTo(int32 Unit, int32 Cell);
+	void EnterCell(int32 Unit);
+	void Use(int32 Unit, int32 Slot, int32 Cell);
+	void PushUnit(int32 Unit, int32 Source, int32 Amount);
+	int32 Hurt(int32 Target, int32 Amount, int32 Attacker);
+	void HealUnit(int32 Unit, int32 Amount);
+	void Explode(int32 Cell);
+	void BossSpecial(int32 Unit);
+	void StartTeamTurn(bool bPlayer);
+	void CheckEnd();
+
+	void Popup(int32 Cell, const FString& Text);
+	void Say(const FString& Text);
+};

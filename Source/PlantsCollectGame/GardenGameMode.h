@@ -6,7 +6,7 @@
 
 class SWidget;
 
-/** Shows the garden screen. */
+/** Shows the garden and battle screens. */
 UCLASS()
 class AGardenGameMode : public AGameModeBase
 {

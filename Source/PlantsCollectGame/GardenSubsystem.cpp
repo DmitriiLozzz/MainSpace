@@ -55,6 +55,104 @@ void UGardenSubsystem::SkipHours(float Hours)
 	Save();
 }
 
+bool UGardenSubsystem::IsInSquad(int32 Pot) const
+{
+	return Squad.Contains(Pot) && State.Pots.IsValidIndex(Pot) && GardenRules::CanFight(State.Pots[Pot]);
+}
+
+void UGardenSubsystem::ToggleSquad(int32 Pot)
+{
+	if (Squad.Contains(Pot))
+	{
+		Squad.Remove(Pot);
+		return;
+	}
+	Squad.RemoveAll([this](int32 Member) { return !IsInSquad(Member); });
+	if (Squad.Num() >= FBattle::SquadLimit)
+	{
+		Message = TEXT("В отряде уже трое");
+		return;
+	}
+	Squad.Add(Pot);
+}
+
+void UGardenSubsystem::StartBattle()
+{
+	CatchUp();
+	Squad.RemoveAll([this](int32 Member) { return !IsInSquad(Member); });
+	if (Battle.IsValid() || Squad.Num() == 0)
+	{
+		Message = TEXT("Сначала добавьте растения в отряд");
+		return;
+	}
+	Battle = MakeUnique<FBattle>();
+	Battle->Start(State, Squad, Random.RandRange(1, 1000000000));
+	bResultApplied = false;
+}
+
+void UGardenSubsystem::BattleAction(TFunctionRef<void(FBattle&)> Action)
+{
+	if (Battle.IsValid())
+	{
+		Action(*Battle);
+		ApplyBattleResult();
+	}
+}
+
+void UGardenSubsystem::TickBattle(float DeltaTime)
+{
+	if (Battle.IsValid())
+	{
+		Battle->Tick(DeltaTime);
+		ApplyBattleResult();
+	}
+}
+
+void UGardenSubsystem::ApplyBattleResult()
+{
+	if (bResultApplied || !Battle->IsOver())
+	{
+		return;
+	}
+	bResultApplied = true;
+	for (const FBattleUnit& Unit : Battle->Units)
+	{
+		if (Unit.bPlayer && State.Pots.IsValidIndex(Unit.Pot) && State.Pots[Unit.Pot].bOccupied)
+		{
+			GardenRules::AfterBattle(State.Pots[Unit.Pot], Unit.IsAlive());
+		}
+	}
+	for (const FGardenSeed& Seed : Battle->FoundSeeds)
+	{
+		GardenRules::AddSeed(State, Seed);
+	}
+	// A defeat steps back one stage, so the player can always gather strength.
+	State.Stage = Battle->Phase == EBattlePhase::Won ? State.Stage + 1 : FMath::Max(1, State.Stage - 1);
+	Message = TEXT("Отряд вернулся. Подлечите бойцов");
+	Save();
+}
+
+void UGardenSubsystem::OpenPod(int32 Pod)
+{
+	if (!Battle.IsValid() || Battle->ChosenPod != INDEX_NONE || !Battle->Pods.IsValidIndex(Pod))
+	{
+		return;
+	}
+	Battle->ChosenPod = Pod;
+	const FGardenSeed& Seed = Battle->Pods[Pod];
+	State.Pity = Seed.MinRarity >= EPlantRarity::Legendary ? 0 : State.Pity + 1;
+	Message = GardenRules::AddSeed(State, Seed) ? TEXT("Посадите добытое семечко!") : TEXT("Мешочек семян полон, семечко потеряно");
+	Save();
+}
+
+void UGardenSubsystem::CloseBattle()
+{
+	if (Battle.IsValid() && Battle->IsOver())
+	{
+		Battle.Reset();
+	}
+}
+
 bool UGardenSubsystem::Tick(float DeltaTime)
 {
 	CatchUp();

@@ -9,7 +9,8 @@ enum class EPlantRarity : uint8
 	Common,
 	Rare,
 	Epic,
-	Legendary
+	Legendary,
+	Mythic
 };
 
 /** A plant instance. Species, trait and abilities are indices into the tables in GardenRules. */
@@ -43,6 +44,9 @@ struct FGardenSeed
 
 	/** Ability passed on by a dried plant, or INDEX_NONE for an ordinary seed. */
 	UPROPERTY() int32 InheritedAbility = INDEX_NONE;
+
+	/** The plant will be at least this rare. */
+	UPROPERTY() EPlantRarity MinRarity = EPlantRarity::Common;
 };
 
 USTRUCT()
@@ -69,6 +73,12 @@ struct FGardenState
 
 	/** Seconds until the next free seed. */
 	UPROPERTY() float FreeSeedCooldown = 0.f;
+
+	/** Next battle, starting from 1. Every third one is a boss. */
+	UPROPERTY() int32 Stage = 1;
+
+	/** Pods opened since the last legendary: raises the chance of the next one. */
+	UPROPERTY() int32 Pity = 0;
 
 	/** Vacation mode: garden time stands still. */
 	UPROPERTY() bool bVacation = false;

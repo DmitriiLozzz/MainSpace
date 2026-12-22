@@ -27,8 +27,8 @@ private:
 	using FAction = TFunction<FString(FGardenState&, FRandomStream&)>;
 
 	const FGardenPlant* GetPlant(int32 Pot) const;
-	TSharedRef<SWidget> MakeText(TAttribute<FText> Text, int32 Size) const;
 	TSharedRef<SWidget> MakeButton(TAttribute<FText> Label, TAttribute<bool> Enabled, FAction Action) const;
+	TSharedRef<SWidget> MakeCommand(TAttribute<FText> Label, TAttribute<bool> Enabled, TFunction<void(UGardenSubsystem&)> Command) const;
 	TSharedRef<SWidget> MakeSkipButton(const FString& Label, float Hours) const;
 	TSharedRef<SWidget> MakeBar(const FString& Label, FLinearColor Color, int32 Pot, float FGardenPlant::* Stat) const;
 	TSharedRef<SWidget> MakePot(int32 Pot) const;

@@ -5,7 +5,9 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "GardenSubsystem.h"
+#include "SBattleWidget.h"
 #include "SGardenWidget.h"
+#include "Widgets/SOverlay.h"
 
 AGardenGameMode::AGardenGameMode()
 {
@@ -23,7 +25,18 @@ void AGardenGameMode::BeginPlay()
 		return;
 	}
 
-	Screen = SNew(SGardenWidget).Garden(TWeakObjectPtr<UGardenSubsystem>(Garden));
+	const TWeakObjectPtr<UGardenSubsystem> WeakGarden = Garden;
+	const auto ShowInBattle = [WeakGarden](bool bBattleScreen)
+	{
+		return TAttribute<EVisibility>::CreateLambda([WeakGarden, bBattleScreen]()
+		{
+			const bool bInBattle = WeakGarden.IsValid() && WeakGarden->GetBattle() != nullptr;
+			return bInBattle == bBattleScreen ? EVisibility::Visible : EVisibility::Collapsed;
+		});
+	};
+	Screen = SNew(SOverlay)
+		+ SOverlay::Slot()[SNew(SGardenWidget).Garden(WeakGarden).Visibility(ShowInBattle(false))]
+		+ SOverlay::Slot()[SNew(SBattleWidget).Garden(WeakGarden).Visibility(ShowInBattle(true))];
 	Viewport->AddViewportWidgetContent(Screen.ToSharedRef());
 
 	if (APlayerController* Player = GetWorld()->GetFirstPlayerController())
