@@ -57,6 +57,7 @@ struct FBattleUnit
 	FString Name;
 	int32 Cell = 0;
 	int32 Pot = INDEX_NONE;
+	int32 Species = INDEX_NONE;	// INDEX_NONE for a weed.
 	bool bPlayer = false;
 	EBossKind Boss = EBossKind::None;
 	EPlantElement Element = EPlantElement::Earth;

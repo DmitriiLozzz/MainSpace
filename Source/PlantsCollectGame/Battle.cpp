@@ -135,6 +135,7 @@ void FBattle::Start(const FGardenState& State, const TArray<int32>& Squad, int32
 		FBattleUnit Unit;
 		Unit.Name = Species.Name;
 		Unit.Pot = Pot;
+		Unit.Species = Plant.Species;
 		Unit.bPlayer = true;
 		Unit.Element = Species.Element;
 		Unit.Rarity = Plant.Rarity;
@@ -305,6 +306,7 @@ void FBattle::AddEnemy(int32 Cell, EBossKind Boss)
 	Unit.Name = FString::Printf(TEXT("Дикий %s"), Species.Name);
 	Unit.Cell = Cell;
 	Unit.Boss = Boss;
+	Unit.Species = SpeciesIndex;
 	Unit.Element = Species.Element;
 	Unit.MaxHealth = ScaleInt(static_cast<float>(Species.Health), Strength);
 	Unit.Attack = ScaleInt(static_cast<float>(Species.Attack), Strength);
@@ -1248,6 +1250,7 @@ void FBattle::BossSpecial(int32 Unit)
 				AddEnemy(Cell, EBossKind::None);
 				FBattleUnit& Weed = Units[Units.Num() - 1];
 				Weed.Name = TEXT("Сорняк");
+				Weed.Species = INDEX_NONE;
 				Weed.MaxHealth = ScaleInt(static_cast<float>(Weed.MaxHealth), 0.4f);
 				Weed.Health = Weed.MaxHealth;
 				Weed.Attack = ScaleInt(static_cast<float>(Weed.Attack), 0.6f);

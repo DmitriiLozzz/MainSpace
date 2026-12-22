@@ -124,7 +124,7 @@ int32 SArenaView::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeome
 		}
 		const FLinearColor Team = Unit.bPlayer ? FLinearColor(0.35f, 1.f, 0.4f) : FLinearColor(1.f, 0.4f, 0.35f);
 		FVector2D Place;
-		if (!Project(AllottedGeometry, ArenaPtr->GetUnitPoint(Index, 120.0), Place))
+		if (!Project(AllottedGeometry, ArenaPtr->GetUnitPoint(Index, 135.0), Place))
 		{
 			continue;
 		}

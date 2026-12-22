@@ -14,23 +14,23 @@ class UStaticMesh;
 class UStaticMeshComponent;
 class UTexture;
 
-/** Placeholder plant made of engine primitives. */
+/** Plant made of engine primitives, see PlantModels. */
 USTRUCT()
 struct FArenaUnitVisual
 {
 	GENERATED_BODY()
 
 	UPROPERTY() TObjectPtr<USceneComponent> Pivot;
-	UPROPERTY() TObjectPtr<UStaticMeshComponent> Base;
-	UPROPERTY() TObjectPtr<UStaticMeshComponent> Stem;
-	UPROPERTY() TObjectPtr<UStaticMeshComponent> Head;
-	UPROPERTY() TObjectPtr<UStaticMeshComponent> Crown;
+	UPROPERTY() TObjectPtr<USceneComponent> HeadPivot;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Body;	// Invisible, catches taps.
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Parts;
 
 	// Shown state: follows the played events, not the rules.
 	int32 Cell = 0;
 	int32 Health = 0;
 	FVector Position = FVector::ZeroVector;
 	FQuat Rotation = FQuat::Identity;
+	FVector Look = FVector::ForwardVector;	// Where the plant wants to face.
 	double Scale = 0.0;
 	double Punch = 0.0;
 };
@@ -127,6 +127,8 @@ private:
 	void SetTargetView(double CornerDegrees);
 	void SetXRay(UStaticMeshComponent* Part, bool bXRay);
 	bool IsBetweenCameraAndArena(const FArenaCell& Cell) const;
+	FVector FindOpponentDirection(const FBattle& Battle, int32 Unit) const;
+	USceneComponent* AddPivot(USceneComponent* Parent, const FVector& Location);
 	void AddUnit(const FBattle& Battle, int32 Unit);
 
 	UStaticMeshComponent* AddPart(UStaticMesh* Mesh, USceneComponent* Parent, const FTransform& Transform, const FLinearColor& Color, bool bPickable);

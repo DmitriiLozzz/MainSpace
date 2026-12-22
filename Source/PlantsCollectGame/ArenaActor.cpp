@@ -14,6 +14,7 @@
 #include "GardenSubsystem.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Math/RotationMatrix.h"
+#include "PlantModels.h"
 #include "PrototypeUi.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -22,7 +23,9 @@ namespace
 	constexpr double PrimitiveSize = 100.0;	// Engine primitives are 100 units across.
 	constexpr double TurnSpeed = 4.0;
 	constexpr double GrowSpeed = 9.0;
+	constexpr double FacingSpeed = 12.0;
 	constexpr double HeadHeight = 62.0;
+	constexpr double NeckHeight = 20.0;	// Heads sway around this point.
 	constexpr double TraceLength = 80000.0;
 
 	// A narrow lens from far away looks almost orthographic, yet keeps the usual perspective rendering.
@@ -87,17 +90,6 @@ namespace
 			: Info.Root > 0 ? FLinearColor(0.4f, 0.9f, 1.f)
 			: Info.Push != 0 ? FLinearColor(0.2f, 0.8f, 0.2f)
 			: FLinearColor(1.f, 0.45f, 0.05f);
-	}
-
-	FLinearColor ElementColor(EPlantElement Element)
-	{
-		switch (Element)
-		{
-		case EPlantElement::Water: return FLinearColor(0.05f, 0.4f, 1.f);
-		case EPlantElement::Sun: return FLinearColor(1.f, 0.65f, 0.02f);
-		case EPlantElement::Shade: return FLinearColor(0.45f, 0.1f, 0.9f);
-		default: return FLinearColor(0.45f, 0.22f, 0.08f);
-		}
 	}
 }
 
@@ -216,10 +208,12 @@ void AArenaActor::Clear()
 	}
 	for (const FArenaUnitVisual& Visual : Visuals)
 	{
-		Visual.Base->DestroyComponent();
-		Visual.Stem->DestroyComponent();
-		Visual.Head->DestroyComponent();
-		Visual.Crown->DestroyComponent();
+		for (const TObjectPtr<UStaticMeshComponent>& Part : Visual.Parts)
+		{
+			Part->DestroyComponent();
+		}
+		Visual.Body->DestroyComponent();
+		Visual.HeadPivot->DestroyComponent();
 		Visual.Pivot->DestroyComponent();
 	}
 	for (const FArenaEffect& Effect : Effects)
@@ -292,6 +286,16 @@ void AArenaActor::Rebuild(const FBattle& Battle)
 	}
 }
 
+USceneComponent* AArenaActor::AddPivot(USceneComponent* Parent, const FVector& Location)
+{
+	USceneComponent* Pivot = NewObject<USceneComponent>(this);
+	Pivot->SetMobility(EComponentMobility::Movable);
+	Pivot->SetupAttachment(Parent);
+	Pivot->SetRelativeLocation(Location);
+	Pivot->RegisterComponent();
+	return Pivot;
+}
+
 void AArenaActor::AddUnit(const FBattle& Battle, int32 Unit)
 {
 	const FBattleUnit& Source = Battle.Units[Unit];
@@ -303,22 +307,30 @@ void AArenaActor::AddUnit(const FBattle& Battle, int32 Unit)
 	Visual.Position = Cell.Position;
 	Visual.Rotation = CellRotation(Cell);
 
-	USceneComponent* Pivot = NewObject<USceneComponent>(this);
-	Pivot->SetMobility(EComponentMobility::Movable);
-	Pivot->SetupAttachment(RootComponent);
-	Pivot->RegisterComponent();
-	Visual.Pivot = Pivot;
+	Visual.Look = Cell.Tangent;
+	Visual.Pivot = AddPivot(RootComponent, FVector::ZeroVector);
+	const FVector Neck(0.0, 0.0, NeckHeight);
+	Visual.HeadPivot = AddPivot(Visual.Pivot, Neck);
 
-	// The silhouette tells the element, the base tells the side, the crown tells the rarity.
-	UStaticMesh* HeadMesh = Source.Element == EPlantElement::Water ? SphereMesh
-		: Source.Element == EPlantElement::Sun ? ConeMesh
-		: Source.Element == EPlantElement::Shade ? CylinderMesh
-		: CubeMesh;
+	// The disc tells the side, the rim under it tells the rarity.
 	const FLinearColor Team = Source.bPlayer ? FLinearColor(0.05f, 1.f, 0.15f) : FLinearColor(1.f, 0.04f, 0.04f);
-	Visual.Base = AddPart(CylinderMesh, Pivot, FTransform(FQuat::Identity, FVector(0.0, 0.0, 6.0), FVector(0.7, 0.7, 0.12)), Team, true);
-	Visual.Stem = AddPart(CylinderMesh, Pivot, FTransform(FQuat::Identity, FVector(0.0, 0.0, 25.0), FVector(0.12, 0.12, 0.4)), FLinearColor(0.05f, 0.4f, 0.05f), true);
-	Visual.Head = AddPart(HeadMesh, Pivot, FTransform(FQuat::Identity, FVector(0.0, 0.0, HeadHeight), FVector(0.42)), ElementColor(Source.Element), true);
-	Visual.Crown = AddPart(SphereMesh, Pivot, FTransform(FQuat::Identity, FVector(0.0, 0.0, 92.0), FVector(0.16)), PrototypeUi::RarityTextColor(Source.Rarity), false);
+	Visual.Parts.Add(AddPart(CylinderMesh, Visual.Pivot, FTransform(FQuat::Identity, FVector(0.0, 0.0, 3.0), FVector(0.88, 0.88, 0.04)), PrototypeUi::RarityTextColor(Source.Rarity), false));
+	Visual.Parts.Add(AddPart(CylinderMesh, Visual.Pivot, FTransform(FQuat::Identity, FVector(0.0, 0.0, 4.0), FVector(0.76, 0.76, 0.06)), Team, false));
+
+	const FVector Lift(0.0, 0.0, 5.0);
+	for (const FModelPart& Part : PlantModels::Build(Source.Species, Source.Boss))
+	{
+		UStaticMesh* Mesh = Part.Shape == EModelShape::Cube ? CubeMesh
+			: Part.Shape == EModelShape::Cone ? ConeMesh
+			: Part.Shape == EModelShape::Cylinder ? CylinderMesh
+			: SphereMesh;
+		const FQuat PartRotation = FRotationMatrix::MakeFromZX(Part.Up, Part.Forward).ToQuat();
+		const FVector Place = Part.Center + Lift - (Part.bHead ? Neck : FVector::ZeroVector);
+		Visual.Parts.Add(AddPart(Mesh, Part.bHead ? Visual.HeadPivot : Visual.Pivot, FTransform(PartRotation, Place, Part.Size / PrimitiveSize), Part.Color, false));
+	}
+
+	Visual.Body = AddPart(CylinderMesh, Visual.Pivot, FTransform(FQuat::Identity, FVector(0.0, 0.0, 50.0), FVector(0.7, 0.7, 1.0)), FLinearColor::White, true);
+	Visual.Body->SetVisibility(false);
 	Visuals.Add(Visual);
 }
 
@@ -595,6 +607,28 @@ void AArenaActor::UpdateEffects(float DeltaSeconds)
 	}
 }
 
+FVector AArenaActor::FindOpponentDirection(const FBattle& Battle, int32 Unit) const
+{
+	const FVector Place = Visuals[Unit].Position;
+	// An enemy chosen in the list is stared at, otherwise the nearest one.
+	if (Unit == Followed && Visuals.IsValidIndex(AimTarget))
+	{
+		return Visuals[AimTarget].Position - Place;
+	}
+	FVector Best = Visuals[Unit].Look;
+	double BestDistance = TNumericLimits<double>::Max();
+	for (int32 Other = 0; Other < Visuals.Num(); ++Other)
+	{
+		const FVector Way = Visuals[Other].Position - Place;
+		if (Visuals[Other].Health > 0 && Battle.Units[Other].bPlayer != Battle.Units[Unit].bPlayer && Way.Size() < BestDistance)
+		{
+			Best = Way;
+			BestDistance = Way.Size();
+		}
+	}
+	return Best;
+}
+
 void AArenaActor::UpdateUnits(const FBattle& Battle, float DeltaSeconds)
 {
 	const FBattleEvent* Event = bEventStarted && Battle.Events.IsValidIndex(CurrentEvent) ? &Battle.Events[CurrentEvent] : nullptr;
@@ -606,17 +640,19 @@ void AArenaActor::UpdateUnits(const FBattle& Battle, float DeltaSeconds)
 		FArenaUnitVisual& Visual = Visuals[Index];
 		const FArenaCell& Cell = Battle.Arena.Cells[Visual.Cell];
 		FVector Position = Cell.Position;
-		FQuat Rotation = CellRotation(Cell);
+		FVector Up = Cell.Normal;
 		double Stretch = 1.0;
+		double Lean = 0.0;
+		bool bTurnAtOnce = false;
 
 		if (Event && Event->Unit == Index)
 		{
 			const FArenaCell& Goal = Battle.Arena.Cells[Event->Cell];
 			if (Event->Kind == EBattleEvent::Walk)
 			{
-				const FVector Up = (Cell.Normal + Goal.Normal).GetSafeNormal();
+				Up = FMath::Lerp(Cell.Normal, Goal.Normal, Progress).GetSafeNormal();
+				Visual.Look = Goal.Position - Cell.Position;
 				Position = FMath::Lerp(Cell.Position, Goal.Position, Progress) + Up * (FMath::Sin(Progress * UE_DOUBLE_PI) * 22.0);
-				Rotation = FQuat::Slerp(Rotation, CellRotation(Goal), Progress);
 			}
 			else if (Event->Kind == EBattleEvent::Warp)
 			{
@@ -624,18 +660,35 @@ void AArenaActor::UpdateUnits(const FBattle& Battle, float DeltaSeconds)
 				if (Progress >= 0.5)
 				{
 					Position = Goal.Position;
-					Rotation = CellRotation(Goal);
+					Up = Goal.Normal;
+					bTurnAtOnce = true;
 				}
 				Stretch = FMath::Abs(1.0 - 2.0 * Progress);
 			}
 			else if (Event->Kind == EBattleEvent::Act)
 			{
 				const FVector Way = Goal.Position - Cell.Position;
+				if (Event->Cell != Visual.Cell)
+				{
+					Visual.Look = Way;
+				}
+				Lean = 0.45 * FMath::Sin(Progress * UE_DOUBLE_PI);
 				Position += Way.GetSafeNormal() * (FMath::Min(Way.Size() * 0.55, 60.0) * FMath::Sin(Progress * UE_DOUBLE_PI));
 			}
 		}
+		if (!IsBusy())
+		{
+			Visual.Look = FindOpponentDirection(Battle, Index);
+		}
+		// Turn on the floor under the plant. Something right overhead gives no direction: keep the old one.
+		FVector Facing = Visual.Look - Up * FVector::DotProduct(Visual.Look, Up);
+		if (Facing.Size() < 10.0)
+		{
+			Facing = Visual.Rotation.GetForwardVector();
+		}
+		const FQuat Turned = FRotationMatrix::MakeFromZX(Up, Facing).ToQuat();
+		Visual.Rotation = bTurnAtOnce ? Turned : FQuat::Slerp(Visual.Rotation, Turned, FMath::Clamp(DeltaSeconds * FacingSpeed, 0.0, 1.0));
 		Visual.Position = Position;
-		Visual.Rotation = Rotation;
 
 		const bool bShown = Visual.Health > 0;
 		const double Size = (Unit.Boss != EBossKind::None ? 1.5 : 1.0) * (bShown ? 1.0 : 0.0);
@@ -644,17 +697,18 @@ void AArenaActor::UpdateUnits(const FBattle& Battle, float DeltaSeconds)
 
 		// Hits squash the plant, idle plants sway a little.
 		const double Squash = 0.3 * FMath::Sin(Visual.Punch * UE_DOUBLE_PI);
-		const double Sway = 0.06 * FMath::Sin(GetWorld()->GetTimeSeconds() * 2.0 + Index * 1.7);
+		const double Time = GetWorld()->GetTimeSeconds() + Index * 0.9;
+		const bool bAsleep = Unit.Sleep > 0;
+		const double Sway = bAsleep ? 0.35 : 0.07 * FMath::Sin(Time * 2.0);
+		Lean += bAsleep ? 0.25 : 0.04 * FMath::Sin(Time * 1.3);
 		const double Full = FMath::Max(0.001, Visual.Scale * Stretch);
-		const FQuat Tilt(FVector::ForwardVector, Sway);
-		Visual.Pivot->SetWorldTransform(FTransform(Rotation * Tilt, Position, FVector(Full * (1.0 + Squash), Full * (1.0 + Squash), Full * (1.0 - Squash))));
+		Visual.Pivot->SetWorldTransform(FTransform(Visual.Rotation, Position, FVector(Full * (1.0 + Squash), Full * (1.0 + Squash), Full * (1.0 - Squash))));
+		Visual.HeadPivot->SetRelativeRotation(FQuat(FVector::ForwardVector, Sway) * FQuat(FVector::RightVector, Lean));
 
 		const ECollisionEnabled::Type Collision = bShown ? ECollisionEnabled::QueryOnly : ECollisionEnabled::NoCollision;
-		if (Visual.Head->GetCollisionEnabled() != Collision)
+		if (Visual.Body->GetCollisionEnabled() != Collision)
 		{
-			Visual.Base->SetCollisionEnabled(Collision);
-			Visual.Stem->SetCollisionEnabled(Collision);
-			Visual.Head->SetCollisionEnabled(Collision);
+			Visual.Body->SetCollisionEnabled(Collision);
 		}
 	}
 }
@@ -781,7 +835,7 @@ int32 AArenaActor::PickCell(const FVector& Origin, const FVector& Direction) con
 
 		for (int32 Unit = 0; Unit < Visuals.Num() && Unit < Battle->Units.Num(); ++Unit)
 		{
-			if (Visuals[Unit].Base.Get() == Part || Visuals[Unit].Stem.Get() == Part || Visuals[Unit].Head.Get() == Part)
+			if (Visuals[Unit].Body.Get() == Part)
 			{
 				return Visuals[Unit].Cell;
 			}
