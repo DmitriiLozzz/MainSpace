@@ -17,6 +17,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+from lib.rules import PICTURES, triangle_limit
+
 REFERENCE = ("s01_moon_poppy", "s03_boxing_cactus", "s09_predatory_tulip")
 
 
@@ -51,6 +53,8 @@ def build(name, out, args):
     from lib import export, render
     new_scene()
     plant, rig, body = make(name)
+    if plant.triangles() > triangle_limit(name):
+        sys.exit(f"{name}: {plant.triangles()} triangles, the limit is {triangle_limit(name)}")
     folder = out / name
     folder.mkdir(parents=True, exist_ok=True)
     fbx = folder / f"SK_{plant.name}.fbx"
@@ -60,13 +64,13 @@ def build(name, out, args):
         import bpy
         bpy.ops.wm.save_as_mainfile(filepath=str(folder / f"{plant.name}.blend"))
     if not args.no_render:
-        for picture in (args.only or "close,sheet,battle").split(","):
+        for picture in (args.only or ",".join(PICTURES)).split(","):
             path = folder / f"{picture}.png"
             if picture == "battle":
                 render.battle([body], path, args.draft)
             else:
                 getattr(render, picture)(body, path, args.draft)
-    files = [fbx] + [folder / f"{p}.png" for p in ("close", "sheet", "battle")]
+    files = [fbx] + [folder / f"{p}.png" for p in PICTURES]
     info["source"] = text_sum(HERE / "species" / f"{name}.py")
     info["files"] = {f.name: file_sum(f) for f in files if f.exists()}
     (folder / "info.json").write_text(json.dumps(info, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")

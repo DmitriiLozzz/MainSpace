@@ -22,7 +22,7 @@ def describe(plant, rig, body):
     y = [v.co.y for v in mesh.vertices]
     return {
         "name": plant.name, "title": plant.title, "species": plant.species,
-        "triangles": len(mesh.loop_triangles), "max_triangles": plant.max_triangles,
+        "triangles": len(mesh.loop_triangles),
         "vertices": len(mesh.vertices), "materials": len(mesh.materials),
         "height": round(max(z), 2), "bottom": round(min(z), 2),
         "size": [round(max(x) - min(x), 2), round(max(y) - min(y), 2)],

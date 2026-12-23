@@ -20,7 +20,7 @@ def battle_pixels():
 def look(yaw, pitch, target, distance, lens=None, ortho=None):
     scene = bpy.context.scene
     data = bpy.data.cameras.new("Camera")
-    data.clip_end = 20000
+    data.clip_end = 100000
     if ortho:
         data.type, data.ortho_scale = "ORTHO", ortho
     else:
@@ -93,13 +93,20 @@ def world(color, strength=1.0):
     bpy.context.scene.world = w
 
 
-def shoot(path, width, height, draft=False, samples=64):
+def shoot(path, width, height, draft=False, samples=28):
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
     scene.cycles.samples = 16 if draft else samples
     scene.cycles.use_adaptive_sampling = True
+    scene.cycles.adaptive_threshold = 0.04
     scene.cycles.use_denoising = True
+    scene.cycles.denoising_quality = "FAST"
+    scene.cycles.denoising_prefilter = "NONE"
+    # Glowing vertices only look bright; as real lamps they would slow the render down a lot.
+    scene.cycles.use_light_tree = False
+    for m in bpy.data.materials:
+        m.cycles.emission_sampling = "NONE"
     scene.cycles.max_bounces = 4
     threads = int(os.environ.get("PLANT_THREADS", "0"))
     if threads:
@@ -121,13 +128,13 @@ def clear_stage(keep):
 def studio(target=(0, 0, 50), scale=1.0):
     world((0.10, 0.09, 0.17), 1.0)
     s = scale * scale
-    light(55, 45, 2.6e6 * s, (1.0, 0.93, 0.82), 160 * scale, target, 300 * scale)
+    light(55, 45, 2.1e6 * s, (1.0, 0.93, 0.82), 160 * scale, target, 300 * scale)
     light(-60, 15, 0.7e6 * s, (0.62, 0.72, 1.0), 220 * scale, target, 300 * scale)
-    light(200, 35, 2.4e6 * s, (0.75, 0.6, 1.0), 120 * scale, target, 300 * scale)
+    light(200, 35, 2.0e6 * s, (0.75, 0.6, 1.0), 120 * scale, target, 300 * scale)
 
 
 def backdrop(m):
-    bpy.ops.mesh.primitive_plane_add(size=6000, location=(0, 0, -6))
+    bpy.ops.mesh.primitive_plane_add(size=60000, location=(0, 0, -6))
     bpy.context.object.data.materials.append(m)
 
 
@@ -137,7 +144,7 @@ def close(body, path, draft=False):
     studio()
     backdrop(plain("Floor", (0.045, 0.035, 0.09)))
     disc((0, 0, -3), 46, 6, plain("Stand", (0.13, 0.10, 0.22)))
-    look(28, 10, (0, 0, 50), 420, lens=108)
+    look(28, 13, (0, 0, 49), 420, lens=98)
     shoot(path, 1024, 1024, draft)
 
 
@@ -148,7 +155,7 @@ def sheet(body, path, draft=False):
     """Front, three-quarter, side, back three-quarter, back, and the mesh itself."""
     clear_stage([body, body.parent])
     body.hide_render = True
-    gap, count = 112, len(VIEWS) + 1
+    gap, count = 122, len(VIEWS) + 1
     middle = (0, 0, 50)
     studio(middle, 1.9)
     backdrop(plain("Floor", (0.045, 0.035, 0.09)))
@@ -158,8 +165,8 @@ def sheet(body, path, draft=False):
         disc(place - Vector((0, 0, 3)), 44, 6, stand)
         last = i == count - 1
         copy(body, place, 35 if last else VIEWS[i], wire=last)
-    look(0, 8, middle, 3000, ortho=gap * count)
-    shoot(path, 2100, 420, draft)
+    look(0, 8, middle, 3000, ortho=gap * count + 24)
+    shoot(path, 2760, 500, draft)
     body.hide_render = False
 
 
@@ -193,7 +200,7 @@ def battle(bodies, path, draft=False, zoom=1):
     bpy.context.view_layer.update()
     sun.matrix_world = camera.matrix_world @ Matrix.Rotation(math.radians(-20), 4, "Y") @ Matrix.Rotation(math.radians(-25), 4, "X")
     pixels = battle_pixels() / 100 * zoom
-    shoot(path, round(width * pixels), round(190 * pixels), draft, samples=128)
+    shoot(path, round(width * pixels), round(190 * pixels), draft)
     for body in bodies:
         body.hide_render = False
 

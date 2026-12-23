@@ -1,33 +1,20 @@
 """A plant in the making: parts, skeleton, baked shading and the final Blender objects."""
-import re
-
 import bpy
 import numpy as np
 from mathutils.bvhtree import BVHTree
 
+from .rules import CORE_BONES, EXTRA_BONES, HEIGHT, MAX_INFLUENCES
 from .shapes import Part, unit
-
-HEIGHT = 100.0
-MAX_TRIANGLES = 6000
-MAX_BONES = 24
-MAX_INFLUENCES = 4
-# Every plant has these, so shared animations fit all of them. Value: parent.
-CORE_BONES = {
-    "root": None, "body_01": "root", "body_02": "body_01", "head": "body_02",
-    "eye_l": "head", "eye_r": "head", "lid_l": "head", "lid_r": "head",
-    "arm_l_01": "body_02", "arm_l_02": "arm_l_01", "arm_r_01": "body_02", "arm_r_02": "arm_r_01",
-}
-EXTRA_BONES = re.compile(r"^(jaw_upper|jaw_lower|(petal|leaf|tail)_\d\d|foot_[lr])$")
 
 
 class Plant:
     """`name` is the English asset name: SK_<name>."""
 
-    def __init__(self, name, title, species, max_triangles=MAX_TRIANGLES):
-        self.name, self.title, self.species, self.max_triangles = name, title, species, max_triangles
+    def __init__(self, name, title, species, height=HEIGHT):
+        self.name, self.title, self.species = name, title, species
+        self.height = height
         self.parts = []
         self.bones = {}
-        self.sockets = {}
 
     def add(self, *parts):
         """Takes parts and lists of parts, returns the first one."""
@@ -45,9 +32,10 @@ class Plant:
         return self.add(part, part.mirrored())
 
     def bone(self, name, head, tail, parent=None):
+        """`parent` is needed for extra bones; for the core ones it replaces the usual parent."""
         if name not in CORE_BONES and not EXTRA_BONES.match(name):
             raise ValueError(f"Bone name {name} is not in the rules, see README")
-        self.bones[name] = (np.asarray(head, dtype=float), np.asarray(tail, dtype=float), CORE_BONES.get(name) or parent)
+        self.bones[name] = (np.asarray(head, dtype=float), np.asarray(tail, dtype=float), parent or CORE_BONES.get(name))
 
     def bone_pair(self, name, head, tail, parent=None):
         """`name` is the left bone."""
@@ -57,11 +45,11 @@ class Plant:
         self.bone(right, np.asarray(head) * flip, np.asarray(tail) * flip,
                   parent and "_".join("r" if w == "l" else w for w in parent.split("_")))
 
-    def eye_bones(self, center, radius):
+    def eye_bones(self, center, radius, parent=None):
         """Eyes and lids for a face with the left eye at `center`."""
         c = np.asarray(center, dtype=float)
-        self.bone_pair("eye_l", c, c + [radius, 0, 0])
-        self.bone_pair("lid_l", c, c + [0, 0, radius])
+        self.bone_pair("eye_l", c, c + [radius, 0, 0], parent)
+        self.bone_pair("lid_l", c, c + [0, 0, radius], parent)
 
     def triangles(self):
         return sum(p.triangles() for p in self.parts)
@@ -124,6 +112,13 @@ class Plant:
             raise ValueError(f"{self.name}: the lowest point is at {low:.2f}, must be 0")
         for part in self.parts:
             part.p = part.p - [0, 0, low]
+        # Every plant ends up exactly as tall as it should be.
+        scale = self.height / max(p.p[:, 2].max() for p in self.parts)
+        if abs(scale - 1) > 0.15:
+            raise ValueError(f"{self.name}: modelled {self.height / scale:.0f} tall, bring it closer to {self.height:.0f}")
+        for part in self.parts:
+            part.p = part.p * scale
+        self.bones = {n: ((h - [0, 0, low]) * scale, (t - [0, 0, low]) * scale, p) for n, (h, t, p) in self.bones.items()}
         self.bake_shading()
 
         bones = {"root": (np.zeros(3), np.array([0.0, 10.0, 0.0]), None), **self.bones}

@@ -1,0 +1,44 @@
+{
+  "name": "PredatoryTulip",
+  "title": "Хищный тюльпан",
+  "species": 9,
+  "triangles": 5518,
+  "vertices": 3095,
+  "materials": 1,
+  "height": 100.0,
+  "bottom": 0.0,
+  "size": [
+    66.54,
+    77.79
+  ],
+  "bones": [
+    "root",
+    "body_01",
+    "body_02",
+    "head",
+    "jaw_upper",
+    "eye_l",
+    "eye_r",
+    "lid_l",
+    "lid_r",
+    "jaw_lower",
+    "petal_01",
+    "petal_02",
+    "petal_03",
+    "petal_04",
+    "petal_05",
+    "arm_l_01",
+    "arm_l_02",
+    "arm_r_01",
+    "arm_r_02"
+  ],
+  "unweighted": 0,
+  "influences": 2,
+  "source": "77826410cb18300f6a1b7cd4b38778d73e71ed1c683492c6a0c621f632cca65e",
+  "files": {
+    "SK_PredatoryTulip.fbx": "e9c8ecac93153394621562300a10fb3864aabe2fee745633cd0838682f354f43",
+    "close.png": "2c86e1e59446b428c1c2a64961d3fc18d67f5f19b061309e9811efa8abfcb62a",
+    "sheet.png": "32c7f6f2816f0870d2bbc84815ddead0965feea9cf640e8f267584f547d3f6a1",
+    "battle.png": "e4bf965da76e9977f0c536de52df43f689716a2d7ee8289cc009d7c41203233d"
+  }
+}

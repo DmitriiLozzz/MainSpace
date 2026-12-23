@@ -125,6 +125,11 @@ class Part:
         self.p = function(self.p)
         return self
 
+    def ground(self):
+        """Flattens whatever went under the floor."""
+        self.p[:, 2] = np.maximum(self.p[:, 2], 0.0)
+        return self
+
     def paint(self, color, glow=0.0):
         """Colour is a hex string, an array, or a function of the part that gives an array."""
         value = color(self) if callable(color) else color
@@ -275,7 +280,7 @@ def ball(center, size, around=16, rings=10, pole=UP, **more):
 
 
 def blade(base, direction, normal, length, width, shape, thickness=1.2, bend=0.0, cup=0.0, twist=0.0,
-          ripple=0.0, waves=3.0, phase=0.0, across=6, rings=9, sway=0.0, edge=None, **more):
+          ripple=0.0, waves=3.0, phase=0.0, across=6, rings=9, sway=0.0, edge=None, crowd=1.25, **more):
     """Petal or leaf with a real thickness.
 
     shape(t)   half-width share along the length, 0 at the tip
@@ -283,6 +288,7 @@ def blade(base, direction, normal, length, width, shape, thickness=1.2, bend=0.0
     cup        how much the edges rise towards the normal, in half-widths, a number or a function of t
     ripple     height of the wavy edge, in units
     sway       sideways bend in degrees
+    crowd      how much the mesh rings gather at the tip
     edge(x,t)  extra shift along the length, for notched or toothed tips
     """
     fine = np.linspace(0, 1, 201)
@@ -295,7 +301,7 @@ def blade(base, direction, normal, length, width, shape, thickness=1.2, bend=0.0
     way = np.cos(turn)[:, None] * d + np.sin(turn)[:, None] * n
     way = unit(way * np.cos(drift)[:, None] + s * np.sin(drift)[:, None])
     line = np.vstack([[0, 0, 0], np.cumsum((way[1:] + way[:-1]) / 2, axis=0) * length / 200])
-    t = 1 - (1 - np.linspace(0, 1, rings)) ** 1.25
+    t = 1 - (1 - np.linspace(0, 1, rings)) ** crowd
     center = np.stack([np.interp(t, fine, line[:, k]) for k in range(3)], axis=-1) + base
     along = unit(np.stack([np.interp(t, fine, way[:, k]) for k in range(3)], axis=-1))
     lift = unit(np.stack([np.interp(t, fine, (-np.sin(turn)[:, None] * d + np.cos(turn)[:, None] * n)[:, k]) for k in range(3)], axis=-1))
@@ -316,7 +322,25 @@ def blade(base, direction, normal, length, width, shape, thickness=1.2, bend=0.0
     out = center[:, None, :] + cross[:, None, :] * (half[:, None] * xs)[..., None] + lift[:, None, :] * rise[..., None]
     if edge is not None:
         out = out + along[:, None, :] * edge(xs[None, :], t[:, None])[..., None]
-    return loft(out, t, xs, sides, **more)
+    part = loft(out, t, xs, sides, **more)
+    if half[-1] > 1e-3:
+        # A blunt tip gets a rim between its upper and lower side.
+        ring = list(range(len(part.p) - 2 * across, len(part.p)))
+        other = ring[across + 1:][::-1]
+        rim = [[ring[0], ring[1], other[0]]] + [[ring[i], ring[i + 1], other[i], other[i - 1]] for i in range(1, across - 1)]
+        rim.append([ring[across - 1], ring[across], other[-1]])
+        part.faces += [tuple(f[::-1] if _flipped(part, ring) else f) for f in rim]
+    return part
+
+
+def _flipped(part, ring):
+    """Whether a cap going around `ring` in its own order would look inside."""
+    return any(f[i - 1] == ring[0] and f[i] == ring[1] for f in part.faces for i in range(len(f)))
+
+
+def petal_tip(shape, start=0.7):
+    """The same outline with a round end instead of a point."""
+    return lambda t: shape(t) * np.sqrt(np.clip(1 - np.clip((np.asarray(t, dtype=float) - start) / (1 - start), 0, 1) ** 2, 0, 1))
 
 
 def cone(base, direction, length, radius, around=4, bend=(0, 0, 0)):

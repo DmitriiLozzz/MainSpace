@@ -63,7 +63,7 @@ def eye(center, size, side, iris="#8a4a12", iris_low=None, pupil="#0c0710", whit
     return parts
 
 
-def eyelid(center, size, side, color, edge=30, roll=0, lower=False, grow=1.1, around=12, rings=6, rim=None, bone=None):
+def eyelid(center, size, side, color, edge=30, roll=0, lower=False, grow=1.1, around=14, rings=6, rim=None, bone=None):
     """Shell over the eyeball. `edge` is the height of its rim over the horizon in degrees, `roll` tilts the rim:
     positive lowers the inner corner (angry), negative the outer one (gentle). The upper lid closes by turning
     the bone lid_<side> about its side axis."""
@@ -72,7 +72,9 @@ def eyelid(center, size, side, color, edge=30, roll=0, lower=False, grow=1.1, ar
     radius = np.concatenate([[0.97, grow], np.full(rings - 1, grow)])
     theta = np.linspace(0, np.pi, around + 1)
     out = np.stack([np.cos(phi)[:, None] * np.sin(theta), np.repeat(np.cos(theta)[None], len(phi), axis=0),
-                    np.sin(phi)[:, None] * np.sin(theta)], axis=-1) * radius[:, None, None]
+                    np.sin(phi)[:, None] * np.sin(theta)], axis=-1)
+    # The corners of the lid sink into the eyeball.
+    out = out * (0.97 + (radius[:, None] - 0.97) * np.sin(theta) ** 0.6)[..., None]
     if lower:
         out = out * [1, 1, -1]
     part = loft(out, t=np.concatenate([[0, 0.08], np.linspace(0.08, 1, rings)[1:]]), closed=False, origin=(0, 0, 0))
@@ -97,9 +99,10 @@ class Surface:
         place, normal, _, _ = self.tree.ray_cast(tuple(origin), tuple(way))
         return (None, None) if place is None else (np.array(place), np.array(normal))
 
-    def patch(self, path, width, lift=0.35, across=2, rings=10, way=FORWARD, height=0.0, **more):
+    def patch(self, path, width, lift=0.35, across=2, rings=10, way=FORWARD, height=0.0, even=0, **more):
         """Strip laid on the surface as seen from `way`. `path(t)` gives (side, up) in the picture plane,
-        `width(t)` its half-width. `height` puffs up the middle."""
+        `width(t)` its half-width. `height` puffs up the middle,
+        `even` smooths the steps of the surface under the strip."""
         way = unit(way)
         a = unit(np.cross(UP, way))
         b = np.cross(way, a)
@@ -108,17 +111,18 @@ class Surface:
         slope = unit(np.gradient(flat, axis=0))
         cross = np.stack([-slope[:, 1], slope[:, 0]], axis=-1)
         xs = np.linspace(-1, 1, across + 1)
-        out = np.empty((rings, across + 1, 3))
-        last = 0.0
+        seen = flat[:, None, :] + cross[:, None, :] * (xs[None, :] * np.array([width(k) for k in t])[:, None])[..., None]
+        depth, last = np.zeros((rings, across + 1)), 0.0
         for i in range(rings):
-            for j, x in enumerate(xs):
-                q = flat[i] + cross[i] * x * width(t[i])
-                start = a * q[0] + b * q[1] + way * 200
-                place, _ = self.hit(start, -way)
-                depth = last if place is None else float(place @ way)
-                last = depth
-                raise_by = lift + height * (1 - x * x) * min(1.0, width(t[i]) / max(width(0.5), 1e-6))
-                out[i, j] = a * q[0] + b * q[1] + way * (depth + raise_by)
+            for j in range(across + 1):
+                place, _ = self.hit(a * seen[i, j, 0] + b * seen[i, j, 1] + way * 200, -way)
+                last = depth[i, j] = last if place is None else float(place @ way)
+        for _ in range(even):
+            wide = np.pad(depth, 1, mode="edge")
+            depth = np.maximum(depth, (wide[:-2, 1:-1] + wide[2:, 1:-1] + wide[1:-1, :-2] + wide[1:-1, 2:]) / 4)
+        full = np.array([min(1.0, width(k) / max(width(0.5), 1e-6)) for k in t])[:, None]
+        depth = depth + lift + height * (1 - xs ** 2) * full
+        out = a * seen[..., :1] + b * seen[..., 1:] + way * depth[..., None]
         part = loft(out, t, xs, closed=False, origin=out.reshape(-1, 3).mean(axis=0) - way * 100, **more)
         return part
 
