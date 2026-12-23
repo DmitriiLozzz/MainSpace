@@ -1,11 +1,9 @@
-export type Task = { id: string; title: string; state: string; note: string; branch: string; session: string; area: string; level: string; reviewers: string[]; judges: string[] }
+export type Task = { id: string; title: string; state: string; note: string; branch: string; session: string; need: boolean; area: string; level: string; reviewers: string[]; judges: string[] }
 export type Stage = { title: string; tasks: Task[] }
-export type Plan = { goal: string; isConducted: boolean; finished: string; stages: Stage[]; final: { state: string; session: string } }
-/** The person's Claude Projects; `note` says why there are none to show. */
-export type Claude = { projects: { id: string; name: string }[]; note: string }
+export type Plan = { goal: string; isConducted: boolean; lead: string; finished: string; stages: Stage[]; final: { state: string; session: string }; tech: { state: string; session: string; need: boolean } }
 export type Session = { id: string; parent: string; title: string; state: string; need: string }
-/** The person's open sessions; `note` says why there are none to show. */
-export type Sessions = { list: Session[]; note: string }
+/** The open sessions this chat started; `note` says why there are none to show. */
+export type Sessions = { list: Session[]; note: string; isKnown: boolean }
 export type Project = {
   /** The repository's root; empty until read, or when the session runs in none. */
   root: string
@@ -19,7 +17,6 @@ declare module 'claude-code' {
   interface PluginState {
     'lead-panel': {
       project: Shaped<Project>
-      claude: Shaped<Claude>
       sessions: Shaped<Sessions>
       /** Branches of the trees the person turned from how they stand by default. */
       flipped: string[]

@@ -26,7 +26,7 @@ export function toSessions(source: string): Sessions {
     list = undefined
   }
 
-  if (!Array.isArray(list)) return { list: [], note: 'Список сессий не получен' }
+  if (!Array.isArray(list)) return { list: [], note: 'Список сессий не получен', isKnown: false }
 
   const found = list
     .map(row)
@@ -41,7 +41,7 @@ export function toSessions(source: string): Sessions {
       }),
     )
 
-  return { list: found, note: found.length > 0 ? '' : 'Открытых сессий нет' }
+  return { list: found, note: found.length > 0 ? '' : 'Открытых сессий у этого диалога нет', isKnown: true }
 }
 
 /** A child stands under its parent; one whose parent is not listed stands at the top. */

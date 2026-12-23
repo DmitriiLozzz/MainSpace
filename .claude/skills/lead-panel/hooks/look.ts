@@ -31,6 +31,12 @@ export const SESSION_STATES: Record<string, { label: string; color: string }> = 
 
 export const LEVELS: Record<string, string> = { simple: 'простая', normal: 'обычная', hard: 'сложная' }
 
+export const TECH: Record<string, { label: string; color: string }> = {
+  new: { label: 'В очереди', color: DIM },
+  work: { label: 'Готовит проект', color: TEXT },
+  ready: { label: 'На связи', color: OK },
+}
+
 export const FINAL: Record<string, { label: string; color: string }> = {
   pass: { label: 'Цель достигнута', color: OK },
   fail: { label: 'Новый цикл', color: WARN },

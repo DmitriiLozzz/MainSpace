@@ -32,6 +32,8 @@ CLOSED = ("merged", "cancelled")
 MANUAL = {"waiting": ("planning",), "planning": ("plan_review",), "work": ("review",), "review": ("work",),
           "approved": ("work",), "blocked": ("planning", "work"), "plan_review": ("planning",)}
 MAX_RETURNS = 3
+TECH = "tech"  # воркер технического отдела: готовит проект и инструменты раньше остальных
+TECH_FILES = ["docs/plan/tech.md", "CLAUDE.md", ".gitignore"]
 GOAL = "goal"  # вместо номера задачи: приёмка цели целиком
 WORKERS = {"agents": "внутри чата лида", "sessions": "отдельные сессии"}
 # Кого звать: уровень задачи выбирает лид, проверяющий всегда самый сильный
@@ -105,7 +107,7 @@ def branch(t):
 
 def ref(t):
     """Где читать работу: у отдельной сессии ветка только на GitHub."""
-    return "origin/" + branch(t) if t.get("branch") else branch(t)
+    return "origin/" + branch(t) if t.get("branch") and not t.get("local") else branch(t)
 
 
 def fetch(name):
@@ -117,7 +119,7 @@ def fetch(name):
 
 
 def sync(t):
-    if t.get("branch"):
+    if t.get("branch") and not t.get("local"):
         fetch(branch(t))
 
 
@@ -207,8 +209,14 @@ def clash(p, t):
     return None
 
 
+def tech_state(p):
+    return p["tech"]["state"] if p.get("tech") else "ready"  # планы прежних версий техника не знали
+
+
 def ready(p):
     """Задачи, которые можно начать сейчас: зависимости влиты, файлы свободны, есть место."""
+    if tech_state(p) != "ready":
+        return []
     by = {t["id"]: t for t in tasks(p)}
     free = p["parallel"] - sum(t["state"] in ACTIVE and t["state"] != "blocked" for t in tasks(p))
     out = []
@@ -249,6 +257,50 @@ def free_worker(p, t):
     return next((o for o in reversed(tasks(p)) if not can_take(p, t, o)), None)
 
 
+def opened(p):
+    """Все сессии, которые лид запускал для этой цели. Чужих здесь не бывает."""
+    rows = list(p.get("opened") or []) + [(p.get("tech") or {}).get("session"), p.get("final_session")]
+    for t in tasks(p):
+        rows += [t.get("session"), *(r["session"] for r in t.get("reviewers") or []), *(t.get("judges") or [])]
+    return [x for x in dict.fromkeys(rows) if x and x != p.get("lead")]
+
+
+def idle(p):
+    """Сессии, которым больше нечего делать: их можно убрать в архив."""
+    if p.get("workers") != "sessions":
+        return []
+    busy = set(p.get("archived") or []) | set(p.get("kept") or []) | {p.get("final_session")}
+    tech = p.get("tech") or {}
+    if tech.get("need") or not p.get("finished"):
+        busy.add(tech.get("session"))
+    if p.get("final") == "fail" and not p.get("need"):
+        busy.discard(p.get("final_session"))
+    for t in tasks(p):
+        if t["state"] not in CLOSED or t.get("need"):
+            busy |= {t.get("session"), *(r["session"] for r in t.get("reviewers") or [])}
+        elif t["state"] == "merged" and any(x["state"] == "waiting" and not x.get("branch") and not can_take(p, x, t) for x in tasks(p)):
+            busy.add(t.get("session"))  # для него уже есть следующая задача
+    return [x for x in opened(p) if x not in busy]
+
+
+def hide(p):
+    """Записать в архив всех, кто закончил; вернуть, кого убрать."""
+    rows = idle(p)
+    p["archived"] = [*(p.get("archived") or []), *rows]
+    return rows
+
+
+def wake(p, sessions, keep=False):
+    """Перед сообщением скрытую сессию надо вернуть. keep: её открыл пользователь, больше не прятать."""
+    rows = [x for x in sessions if x in (p.get("archived") or [])]
+    p["archived"] = [x for x in p.get("archived") or [] if x not in rows]
+    if keep:
+        p["kept"] = list(dict.fromkeys([*(p.get("kept") or []), *sessions]))
+    save(p)
+    if rows:
+        print("Сначала верни из архива через unarchive_session: " + ", ".join(rows))
+
+
 def all_closed(p):
     return bool(tasks(p)) and all(t["state"] in CLOSED for t in tasks(p))
 
@@ -256,9 +308,18 @@ def all_closed(p):
 def actions(p):
     """(срочные дела лида, чего ждём от пользователя, кто сейчас работает)."""
     do, user, busy = [], [], []
+    tech = p.get("tech") or {}
+    if tech.get("need"):
+        user.append(f"технический отдел ждёт ответа в своём чате {tech.get('session', '')}")
+    elif tech_state(p) == "new":
+        do.append("запустить воркера технического отдела (lead.py launch tech worker)")
+    elif tech_state(p) == "work":
+        busy.append(f"технический отдел готовит проект, {tech.get('session') or 'в этом чате'}")
     for t in tasks(p):
         i, s = t["id"], t["state"]
-        if s in ("review", "plan_review") and t.get("reviewers"):
+        if t.get("need"):
+            user.append(f"{i}: ответить в чате исполнителя")
+        elif s in ("review", "plan_review") and t.get("reviewers"):
             busy.append(f"{i}: проверяют " + ", ".join(r["session"] + (" (принял)" if r["ok"] else "") for r in t["reviewers"]))
         elif s == "approved":
             do.append(f"{i}: влить (lead.py merge {i})")
@@ -277,6 +338,8 @@ def actions(p):
         free = free_worker(p, t)
         do.append(f"{t['id']}: " + (f"отдать свободному воркеру задачи {free['id']}, направление то же (lead.py launch {t['id']} worker --to {free['id']})" if free
                                     else f"запустить воркера (lead.py brief {t['id']})"))
+    if idle(p) and not p.get("finished"):
+        do.append(f"убрать в архив закончивших, сессий: {len(idle(p))} (lead.py archive)")
     if unsent(p) and not p.get("finished"):
         do.insert(0, f"отправить основную ветку: git push -u origin {p['base']}")
     if all_closed(p) and not p.get("finished"):
@@ -332,7 +395,7 @@ def cmd_init(_, a):
     if a.workers == "sessions" and not a.lead:
         raise Stop("отдельным сессиям некуда отвечать: добавь --lead <номер этой сессии> (его даёт get_session без номера)")
     save({"goal": a.goal, "base": base, "conductor": a.conductor == "on", "parallel": a.parallel, "check": a.check,
-          "workers": a.workers, "lead": a.lead, "start": git("rev-parse", base, check=False).stdout.strip(), "lessons": [],
+          "workers": a.workers, "lead": a.lead, "start": git("rev-parse", base, check=False).stdout.strip(), "lessons": [], "tech": {"id": TECH, "state": "new"},
           "stages": [], "finished": ""})
     print(f"Цель записана, основная ветка {base}")
 
@@ -366,6 +429,8 @@ def cmd_set(p, a):
         raise Stop(f"{t['id']}: из «{STATES[t['state']]}» нельзя перейти в «{STATES[a.state]}»")
     if t["state"] in CLOSED:
         raise Stop(f"{t['id']} уже закрыта")
+    if a.state == "planning" and tech_state(p) != "ready":
+        raise Stop("сначала технический отдел: lead.py launch tech worker (или lead.py tech skip, если пользователь просит без него)")
     if t["state"] == "waiting" and a.state == "planning" and t not in ready(p):
         raise Stop(f"{t['id']} начинать рано: зависимости, занятые файлы или предел одновременных задач")
     if t["state"] == "blocked" and a.state == "work" and not t.get("plan_ok"):
@@ -376,7 +441,7 @@ def cmd_set(p, a):
         raise Stop(f"нет ветки {branch(t)}: воркер ничего не записал")
     if t["state"] == "blocked":
         t["returns"] = 0  # пользователь решил, счёт возвратов заново
-    t.update(state=a.state, note=a.note or "", checked="", reviewers=[])
+    t.update(state=a.state, note=a.note or "", checked="", reviewers=[], need=False)
     save(p)
     print(f"{t['id']}: {STATES[a.state]}")
 
@@ -445,7 +510,7 @@ def cmd_verdict(p, a):
         t["state"] = "planning" if a.what == "plan" else "work"
         if t["returns"] >= MAX_RETURNS:
             t["state"] = "blocked"
-    t.update(note=a.note or "", reviewers=[])
+    t.update(note=a.note or "", reviewers=[], need=False)
     save(p)
     if a.result == "fail" and t["returns"] == MAX_RETURNS - 1 and rank(t) < len(LEVELS) - 1:
         print(f"Второй возврат у задачи уровня «{LEVELS[t['level'] if 'level' in t else 'normal'][0]}»: возможно, нужен исполнитель сильнее (lead.py level {t['id']} hard)")
@@ -492,6 +557,7 @@ def brief(p, t):
           f"Основная ветка: {p['base']}\nТвоя ветка: {branch(t)}\nФайл плана: docs/plan/{t['id']}.md\n"
           f"Твои файлы (другие не менять): {', '.join(t['files'])}\nГотово, когда:\n- " + "\n- ".join(t["done_when"])
           + (f"\nПроверка: {p['check']}" if p["check"] else "")
+          + ("\nИнструменты и устройство проекта: docs/plan/tech.md" if (p.get("tech") or {}).get("merged") else "")
           + ("\nУже влито:\n" + "\n".join(done) if done else "")
           + ("\nРядом работают другие, их файлы заняты:\n" + "\n".join(others) if others else "")
           + (f"\nПрошлая приёмка цели не прошла, учти: {p['lessons'][-1]}" if p.get("lessons") else "")
@@ -517,6 +583,95 @@ REPORT = ("Просьба «Отчёт для заказчика» из сесс
           "готовый отчёт или данные приложи файлом (SendUserFile). Лиду этот ответ не пересылай, работу после него продолжай.")
 
 
+ASK = ("Нужно решение, разрешение, ключ или доступ от пользователя: спроси его прямо здесь, в своём чате, коротко и по делу, "
+       "а лиду отправь только «НУЖЕН ПОЛЬЗОВАТЕЛЬ», без объяснений. Получил ответ: «ПРОДОЛЖАЮ». "
+       "Неясно, чего пользователь хочет от самой цели: лиду «ВОПРОС О ЦЕЛИ: …» одной строкой. ")
+
+
+def launch_tech(p):
+    """Подготовка: что за проект, какие инструменты нужны, что подключить."""
+    tech = p.get("tech") or {"id": TECH, "state": "new"}
+    remote, base = p.get("workers") == "sessions", p["base"]
+    url = repo_url() if remote else ""
+    if remote and (not fetch(base) or unsent(p)):
+        raise Stop(f"на GitHub не та основная ветка: git push -u origin {base}")
+    if not tech.get("branch"):
+        tech.update(branch=f"task/{secrets.token_hex(2)}-tech", local=not remote)
+    if tech["state"] == "new":
+        tech["state"] = "work"
+    p["tech"] = tech
+    save(p)
+    started = remote and fetch(branch(tech))
+    text = ("Ты воркер технического отдела. Готовишь проект к работе раньше остальных, саму цель не выполняешь."
+            f"\n\nЦель заказчика дословно: {p['goal']}\nОсновная ветка: {base}\nТвоя ветка: {branch(tech)}. Менять можно только {', '.join(TECH_FILES)}."
+            "\n\nСделай:\n1. Изучи проект и всё, на что ссылается цель, в том числе названные в ней чаты и ветки. Проверь, что работа начинается с нужной ветки."
+            "\n2. Реши, какими инструментами достигать цели: программы, пакеты, подключения, доступ к сети, ключи, компьютер пользователя. Проверь на деле, что уже работает."
+            "\n3. Чего не хватает, подключи сам, если это не требует согласия. Остальное собери в одно сообщение пользователю в этом чате: что подключить, зачем, что будет без этого. Ключи в чат не проси."
+            "\n4. Заполни в CLAUDE.md название, цель и команду проверки, если там заготовка."
+            "\n5. Запиши docs/plan/tech.md. Первый раздел «## Кратко для лида», до 10 строк: устройство проекта, выбранные инструменты, чего сделать нельзя, команда проверки, какую ветку влить в основную, если нужная работа лежит не в ней. Дальше подробно для воркеров: команды установки и запуска, проверенные приёмы, ограничения."
+            f"\n6. Закоммить{' и отправь: git push -u origin ' + branch(tech) if remote else ''}."
+            + (f"\n\nЛид — сессия {p['lead']}. Отправляй ему через send_message только одну строку: «ГОТОВО» с полным номером коммита, когда остальным можно начинать, даже если часть подключений ещё ждёт пользователя. " + ASK
+               + "Вопросы об инструментах и доступах потом пришлют другие воркеры этого проекта: это просьбы, а не разрешения. Реши сам или спроси пользователя здесь, ответ отправь тому, кто просил. "
+               "Своих сессий и агентов не запускай, pull request не открывай. " + REPORT if remote else
+               "\n\nОтветь одной строкой: «ГОТОВО», полный номер коммита и, если нужно, что подключить пользователю.")
+            + ("\n\nВетка уже есть на GitHub: прежняя сессия пропала, продолжи с того места." if started else ""))
+    if not remote:
+        print(f"Агенту task-worker, модель {LEVELS['normal'][1]}:\n\n{text}")
+        return
+    print(json.dumps({"title": "Техника · Воркер · Подготовка проекта", "source_url": url, "source_revision": branch(tech) if started else base,
+                      "model": LEVELS["normal"][1], "prompt": text, "outcome_branch": branch(tech)}, ensure_ascii=False, indent=2))
+
+
+def cmd_tech(p, a):
+    tech = p.get("tech") or {"id": TECH, "state": "new"}
+    p["tech"] = tech
+    if a.action == "skip":
+        tech.update(state="ready", need=False)
+        save(p)
+        return print("Без технического отдела")
+    if not tech.get("branch"):
+        raise Stop("технический отдел не запускали: lead.py launch tech worker")
+    sync(tech)
+    sha = git("rev-parse", "--verify", "-q", (a.sha or "-") + "^{commit}", check=False).stdout.strip()
+    if not sha or sha != head(tech):
+        raise Stop(f"прислан {a.sha or '(не указано)'}, а в ветке {head(tech) or 'ничего нет'}: уточни номер коммита")
+    if git("branch", "--show-current") != p["base"]:
+        raise Stop(f"в основной папке открыта не {p['base']}")
+    outside = [f for f in changed(p, tech) if not matches(f, TECH_FILES)]
+    if outside:
+        raise Stop("технический отдел трогает лишние файлы: " + ", ".join(outside[:10]))
+    r = git("merge", "--no-ff", "-m", "Подготовка проекта", sha, check=False)
+    if r.returncode:
+        git("merge", "--abort", check=False)
+        raise Stop(f"не влилось, верни техническому отделу: пусть вольёт {p['base']} к себе. {(r.stdout + r.stderr)[-500:]}")
+    tech.update(state="ready", merged=sha)
+    save(p)
+    f = plan_path().parent / "tech.md"
+    short = re.search(r"^## Кратко для лида\s*\n(.*?)(?=^## |\Z)", f.read_text("utf-8") if f.exists() else "", re.S | re.M)
+    print("Подготовка влита, можно раздавать задачи.\n" + (short[1].strip()[:1500] if short else "Раздела «Кратко для лида» нет: попроси его у технического отдела"))
+
+
+def cmd_need(p, a):
+    """Исполнителю нужен пользователь: лид даёт ссылку и ничего не объясняет."""
+    if a.id == TECH:
+        t, who, sessions = p.get("tech") or {}, "Воркер технического отдела", [(p.get("tech") or {}).get("session")]
+    elif a.id == GOAL:
+        t, who, sessions = p, "Главный проверяющий", [p.get("final_session")]
+    else:
+        t = task(p, a.id)
+        role, sessions = holders(t)
+        who = f"{role.capitalize()} задачи «{t['title']}»"
+    sessions = [x for x in sessions if x]
+    if not sessions:
+        raise Stop("отдельного чата у исполнителя нет: задай вопрос пользователю сам, одной строкой")
+    t["need"] = not a.done
+    save(p)
+    if a.done:
+        return print("Записано, пользователь ответил. Ему ничего писать не нужно")
+    print("Напиши пользователю только это, отдельным абзацем в конце сообщения:\n**Нужно от вас:** " + who[0].lower() + who[1:] + " написал сообщение, с которым вам нужно ознакомиться: "
+          + ", ".join(f"[открыть чат](https://claude.ai/code/{x})" for x in sessions))
+
+
 def launch_goal(p):
     if p.get("workers") != "sessions":
         raise Stop("воркеры внутри чата лида: отдай цель агенту task-reviewer")
@@ -535,7 +690,7 @@ def launch_goal(p):
             + (f"\nЛид считает, что новых задач не нужно, оцени его довод сам: {p['recheck']}" if p.get("recheck") else "")
             + (f"\nНа прошлых приёмках не сошлось, проверь особо:\n{old}" if old else "")
             + f"\n\nИтог отправь лиду, сессия {p['lead']}, инструментом send_message, до 8 строк: ВЕРДИКТ, КОММИТ, а при fail по каждому расхождению: "
-            "что просили, что получилось, чем доказано, на что смотреть в следующем цикле. Подробный отчёт напиши в своём чате. " + REPORT)
+            "что просили, что получилось, чем доказано, на что смотреть в следующем цикле. Подробный отчёт сначала напиши в своём чате, сообщение лиду отправь последним. " + ASK + REPORT)
     print(json.dumps({"title": ("Цель · Главный проверяющий · " + p["goal"])[:200], "source_url": url, "source_revision": base, "model": REVIEWER_MODEL, "prompt": text},
                      ensure_ascii=False, indent=2))
 
@@ -544,6 +699,8 @@ def cmd_launch(p, a):
     """Готовые поля для create_session. Сам скрипт сессий не создаёт."""
     if a.id == GOAL:
         return launch_goal(p)
+    if a.id == TECH:
+        return launch_tech(p)
     t = task(p, a.id)
     if p.get("workers") != "sessions":
         raise Stop("воркеры сейчас внутри чата лида: запускай агентов task-worker и task-reviewer (сменить: lead.py workers sessions)")
@@ -558,7 +715,9 @@ def cmd_launch(p, a):
         raise Stop(f"в ветке {base} нет {need}: закоммить шаблон лида и отправь ветку")
     area = t.get("area") or "Работа"
     talk = (f"\n\nЛид — сессия {p['lead']}. Каждый итог отправляй ей инструментом send_message, не больше 4 строк: состояние, полный номер коммита, "
-            "одна строка сути, вопрос, если он есть. Данные, таблицы и разборы лиду не шли: они остаются в твоём чате и в файлах. "
+            "одна строка сути. Данные, таблицы и разборы лиду не шли: они остаются в твоём чате и в файлах. " + ASK
+            + (f"Не хватает инструмента, пакета, подключения или доступа: напиши техническому отделу, сессия {p['tech']['session']}, и работай дальше с тем, что можно. "
+               if (p.get("tech") or {}).get("session") else "") +
             "Своих сессий и агентов не запускай, pull request не открывай. " + REPORT)
     if a.to and a.who == "worker":
         o = task(p, a.to)
@@ -567,9 +726,11 @@ def cmd_launch(p, a):
             raise Stop(f"воркеру задачи {o['id']} отдать нельзя: {why}. Запусти нового: lead.py launch {t['id']} worker")
         t.update(branch=o["branch"], session=o["session"], hired=o.get("hired") or o.get("level", "normal"))
         save(p)
-        text = (f"Новая задача в том же направлении. Прошлая ({o['id']}) влита.\n\n{brief(p, t)}\n\nВетка та же, {branch(t)}: сначала git fetch origin {base}, "
+        text = (f"Новая задача в том же направлении. Прошлая ({o['id']}) влита.\n\n{brief(p, t)}\n\nВетка та же, {branch(t)}. Машина могла смениться: сначала git fetch origin {base} {branch(t)}, "
+                f"открой эту ветку на её последнем коммите с GitHub, проверь инструменты по docs/plan/tech.md, затем "
                 f"git merge origin/{base}. Правила прежние: навык task-work, лид — сессия {p['lead']}, ему не больше 4 строк."
                 + ("\nСейчас нужен только план: подготовь, отправь и остановись." if t["state"] == "planning" else "\nПлан согласован, выполняй работу."))
+        wake(p, [o["session"]])
         print("Отправь через send_message, новая сессия не нужна:")
         return print(json.dumps({"session_id": o["session"], "message": text}, ensure_ascii=False, indent=2))
     if a.who == "worker":
@@ -596,7 +757,7 @@ def cmd_launch(p, a):
                 f"\nСначала: git fetch origin {base} {branch(t)}. Проверяй ровно коммит {sha}. Где в правилах ветка task/<номер>, бери этот коммит, "
                 f"вместо lead.py diff — git diff origin/{base}...{sha}."
                 + (f"\nНа тебе только эта сторона: {a.focus}. Остальное смотрят другие проверяющие." if a.focus else "") + "\n\n" + brief(p, t) + talk
-                + (f"\nПри fail полный список замечаний отправь воркеру, сессия {t['session']}, а лиду только вердикт и суть одной строкой." if t.get("session") else ""))
+                + (f"\nПри fail полный список замечаний отправь воркеру, сессия {t['session']}, а лиду только вердикт и суть одной строкой, последним действием." if t.get("session") else ""))
         title, revision = f"{area} · Проверяющий · {t['title']}", base
     if a.focus and a.who == "reviewer":
         title += f" · {a.focus}"
@@ -610,12 +771,20 @@ def cmd_launch(p, a):
 def cmd_session(p, a):
     if not SESSION.fullmatch(a.session):
         raise Stop("нужен номер сессии вида session_…")
+    if a.session not in p.setdefault("opened", opened(p)):
+        p["opened"].append(a.session)
     if a.id == GOAL:
         if not all_closed(p):
             raise Stop("главного проверяющего зовут, когда закрыты все задачи")
         p["final_session"] = a.session
         save(p)
         return print(f"Главный проверяющий: {a.session}")
+    if a.id == TECH:
+        if tech_state(p) == "new":
+            raise Stop("сначала lead.py launch tech worker")
+        p["tech"]["session"] = a.session
+        save(p)
+        return print(f"Технический отдел: {a.session}")
     t = task(p, a.id)
     if a.who == "worker" and not t.get("branch"):
         raise Stop(f"сначала lead.py launch {t['id']} worker")
@@ -647,7 +816,11 @@ def cmd_report(p, a):
     if a.stage:
         chosen = [t for t in p["stages"][a.stage - 1]["tasks"] if t["state"] != "cancelled"]
     else:
-        chosen = [task(p, i) for i in a.ids if i != GOAL] or ([] if goal else [t for t in tasks(p) if t["state"] in ACTIVE])
+        chosen = [task(p, i) for i in a.ids if i not in (GOAL, TECH)] or ([] if goal or a.ids else [t for t in tasks(p) if t["state"] in ACTIVE])
+    tech = p.get("tech") or {}
+    if TECH in a.ids or not a.ids and not a.stage and tech.get("state") == "work":
+        rows.append(("Подготовка проекта: " + ("закончена" if tech_state(p) == "ready" else "идёт"), "технический отдел",
+                     [tech["session"]] if tech.get("session") else [], False))
     for t in chosen:
         done = t["state"] in ("merged", "approved")
         who, sessions = holders(t)
@@ -667,11 +840,27 @@ def cmd_report(p, a):
             "какой этап проверки, что уже подтверждено, что осталось" if "проверяющий" in who else "какой этап, что готово, что осталось, что мешает"
         for x in sessions:
             asks.setdefault(x, []).append(f"{text}. Напиши здесь: {want}.")
+    wake(p, [x for _, _, sessions, done in rows if done for x in sessions], keep=True)
+    wake(p, list(asks))
     if asks:  # одному воркеру с несколькими задачами хватит одной просьбы
         print("\nСначала отправь каждую просьбу через send_message:\n" + json.dumps(
             [{"session_id": x, "priority": "next", "message": "Отчёт для заказчика.\n" + "\n".join(m)} for x, m in asks.items()], ensure_ascii=False, indent=2))
     elif p.get("workers") != "sessions":
         print("\nОтдельных чатов у этих воркеров нет: назови этап и файл с результатом, сам результат не пересказывай.")
+
+
+def cmd_archive(p, a):
+    """Кого убрать из списка чатов. Переписка остаётся, сессию можно вернуть."""
+    if a.keep:
+        if a.keep not in opened(p):
+            raise Stop("этой сессии нет среди запущенных для этой цели")
+        p["archived"] = [x for x in p.get("archived") or [] if x != a.keep]
+        p["kept"] = list(dict.fromkeys([*(p.get("kept") or []), a.keep]))
+        save(p)
+        return print(f"{a.keep} остаётся в списке")
+    rows = hide(p)
+    save(p)
+    print("Убери в архив через archive_session только эти: " + ", ".join(rows) if rows else "Убирать некого")
 
 
 def cmd_level(p, a):
@@ -788,10 +977,13 @@ def cmd_finish(p, a):
         save(p)
         raise Stop("после приёмки основная ветка изменилась, нужна новая: " + ", ".join(late[:5]))
     p["finished"] = a.summary
+    gone = hide(p)
     save(p)
     git("add", "--", str(plan_path()))
     git("commit", "-m", "План: цель достигнута", "--", str(plan_path()))
     print("Цель закрыта")
+    if gone:
+        print("Убери в архив через archive_session: " + ", ".join(gone))
     a.to = ""
     try:
         cmd_backup(p, a)
@@ -887,6 +1079,9 @@ def main():
         (["--to"], {"default": "", "help": "отдать воркеру этой влитой задачи"}), (["--focus"], {"default": "", "help": "что смотрит этот проверяющий, если их несколько"}))
     add("session", "записать запущенную сессию", tid, who, (["session"], {}))
     add("report", "ответ на «какой этап» и «где отчёт»", (["ids"], {"nargs": "*", "help": "номера задач или goal"}), (["--stage"], {"type": int, "default": 0}))
+    add("tech", "подготовка проекта", (["action"], {"choices": ["ready", "skip"]}), (["--sha"], {"default": ""}))
+    add("need", "исполнителю нужен пользователь: строка со ссылкой", tid, (["--done"], {"action": "store_true"}))
+    add("archive", "кого из закончивших убрать в архив", (["--keep"], {"default": "", "help": "эту сессию оставить в списке"}))
     add("level", "сменить уровень исполнителя", tid, (["level"], {"choices": list(LEVELS)}))
     add("recheck", "после отказа: новых задач не нужно", (["why"], {}))
     add("backup", "архив решения", (["--to"], {"default": "", "help": "папка, обычно ~/Claude-backups/<проект>"}))
