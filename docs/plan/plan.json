@@ -10,7 +10,10 @@
   "lessons": [],
   "tech": {
     "id": "tech",
-    "state": "new"
+    "state": "work",
+    "branch": "task/a11a-tech",
+    "local": false,
+    "session": "session_01KiiAr51SFvP7FJphRpWSrg"
   },
   "advisor": {
     "id": "advisor",
@@ -25,7 +28,8 @@
   "stages": [],
   "finished": "",
   "opened": [
-    "session_01KiiAr4cAHYYqKJRiV6DNXU"
+    "session_01KiiAr4cAHYYqKJRiV6DNXU",
+    "session_01KiiAr51SFvP7FJphRpWSrg"
   ],
   "asked": "Мороженое",
   "final": "",
