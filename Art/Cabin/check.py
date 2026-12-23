@@ -25,7 +25,7 @@ TALL, WIDE = layout.REFERENCE_ASPECT, 16 / 9
 TOUCH = 0.006        # детали ближе этого считаются соединёнными, метры
 RAYS = 90            # лучей по короткой стороне кадра
 SHIFTS = {"garden": ("garden", (0, 0.5, 0)), "float": ("comms", (0, 0, 0.1)), "camera": ("helm", (-1.3, 0, 0.7)), "wheel": ("wheel", (0.12, 0, 0))}
-BREAKS = (*SHIFTS, "wall", "header")
+BREAKS = (*SHIFTS, "wall", "header", "slots")
 ERRORS = []
 
 
@@ -77,6 +77,9 @@ def check_part(name, obj):
     expect(max(abs(a) for a in obj.rotation_euler) < 1e-6, f"{name}: поворот не применён")
     expect((Vector(layout.ORIGINS.get(name, (0, 0, 0))) - obj.location).length < 1e-5, f"{name}: начало координат не на месте")
     used = {obj.data.materials[p.material_index].name for p in obj.data.polygons}
+    filled = {p.material_index for p in obj.data.polygons}
+    empty = [m.name if m else "без материала" for i, m in enumerate(obj.data.materials) if i not in filled]
+    expect(not empty, f"{name}: пустые слоты материалов: {', '.join(empty)}")
     expect(len(obj.data.uv_layers) == 1, f"{name}: слоёв UV {len(obj.data.uv_layers)}")
     obj.data.calc_loop_triangles()
     print(f"  {obj.name:<16} {len(obj.data.loop_triangles):>6} треугольников, материалов {len(used)}")
@@ -311,6 +314,8 @@ def main():
     if broken in SHIFTS:
         name, shift = SHIFTS[broken]
         parts[name].data.transform(Matrix.Translation(shift))
+    if broken == "slots":
+        parts["wheel"].data.materials.append(bpy.data.materials["M_Ship_Glow"])
     if broken == "wall":
         bm = bmesh.new()
         bm.from_mesh(parts["shell"].data)

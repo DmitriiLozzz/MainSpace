@@ -6,6 +6,8 @@ MATERIAL_NAMES = ("M_Ship_Matte", "M_Ship_Metal", "M_Ship_Glow")
 GRID = 10          # ячеек по стороне
 CELL = 12          # пикселей в ячейке
 GLOW_STRENGTH = 1.0
+ROUGHNESS, METALLIC = (0.62, 0.36, 0.5), (0.0, 0.55, 0.0)
+TEXTURE_NAME = "T_Ship_Palette"
 
 # имя: (цвет, материал)
 COLORS = {
@@ -116,7 +118,7 @@ def _encode(c):
 
 def _image():
     size = GRID * CELL
-    image = bpy.data.images.new("T_Ship_Palette", size, size)
+    image = bpy.data.images.new(TEXTURE_NAME, size, size)
     colors = [c for c, _ in COLORS.values()]
     pixels = []
     for y in range(size):
@@ -126,6 +128,12 @@ def _image():
     image.pixels = pixels
     image.pack()
     return image
+
+
+def for_game():
+    """Те же материалы для Unreal: {имя: параметры}. Основа у всех одна, палитра."""
+    lit = {MATERIAL_NAMES[k]: {"metallic": METALLIC[k], "roughness": ROUGHNESS[k]} for k in (MATTE, METAL)}
+    return {**lit, MATERIAL_NAMES[GLOW]: {"glow": GLOW_STRENGTH}}
 
 
 def materials():
@@ -141,8 +149,8 @@ def materials():
         shader = next(n for n in nodes if n.type == "BSDF_PRINCIPLED")
         texture = nodes.new("ShaderNodeTexImage")
         texture.image, texture.interpolation = image, "Closest"
-        shader.inputs["Roughness"].default_value = (0.62, 0.36, 0.5)[kind]
-        shader.inputs["Metallic"].default_value = (0.0, 0.55, 0.0)[kind]
+        shader.inputs["Roughness"].default_value = ROUGHNESS[kind]
+        shader.inputs["Metallic"].default_value = METALLIC[kind]
         if kind == GLOW:
             # Чёрная основа: внешний свет не выбеливает неон.
             shader.inputs["Base Color"].default_value = (0, 0, 0, 1)

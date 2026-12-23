@@ -232,7 +232,7 @@ class Builder:
         bpy.data.meshes.remove(mesh)
 
     def finish(self, location=(0, 0, 0), weighted=True):
-        """Один объект с масштабом 1 и тремя материалами."""
+        """Один объект с масштабом 1. Материалы без граней убираются; промежуточным сеткам (weighted=False) нужны все три."""
         mesh = bpy.data.meshes.new(self.prefix + self.name)
         for material in palette.materials():
             mesh.materials.append(material)
@@ -249,6 +249,7 @@ class Builder:
             obj.data = result
             bpy.data.meshes.remove(mesh)
             result.name = obj.name
+            _drop_unused_materials(result)
         obj.location = location
         return obj
 
@@ -257,6 +258,21 @@ def _evaluated(obj):
     bpy.context.view_layer.update()
     graph = bpy.context.evaluated_depsgraph_get()
     return bpy.data.meshes.new_from_object(obj.evaluated_get(graph), preserve_all_data_layers=True, depsgraph=graph)
+
+
+def _drop_unused_materials(mesh):
+    """Пустой слот в Unreal: лишняя запись, которую никто не видит."""
+    indices = [0] * len(mesh.polygons)
+    mesh.polygons.foreach_get("material_index", indices)
+    used = sorted(set(indices))
+    if len(used) == len(mesh.materials):
+        return
+    keep, place = [mesh.materials[i] for i in used], {old: new for new, old in enumerate(used)}
+    mesh.materials.clear()
+    for material in keep:
+        mesh.materials.append(material)
+    mesh.polygons.foreach_set("material_index", [place[i] for i in indices])
+    mesh.update()
 
 
 class _Frame:
