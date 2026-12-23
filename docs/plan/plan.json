@@ -62,21 +62,19 @@
             "По каждому клипу есть раскадровка рендером, воркер просмотрел её: нет разрывов сетки, вывернутых частей и провала под пол",
             "README и check.py дополнены правилами для анимаций, проверка проходит"
           ],
-          "state": "review",
+          "state": "approved",
           "returns": 0,
           "note": "",
-          "checked": "",
-          "reviewers": [
-            {
-              "session": "session_01KiiAr4o3dLzVcHWNWEAwhQ",
-              "ok": false
-            }
-          ],
+          "checked": "09c3d0342b81add1ccebfb3decc2e617e0e9235e",
+          "reviewers": [],
           "branch": "task/f84f-1-1",
           "session": "session_01KiiAr4YbiGwdYN6JzyNgAB",
           "hired": "hard",
           "plan_ok": true,
-          "need": false
+          "need": false,
+          "judges": [
+            "session_01KiiAr4o3dLzVcHWNWEAwhQ"
+          ]
         }
       ]
     },
