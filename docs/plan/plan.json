@@ -55,7 +55,12 @@
           "returns": 0,
           "note": "",
           "checked": "",
-          "reviewers": [],
+          "reviewers": [
+            {
+              "session": "session_01KiiAr855NdiuxtxWhs4P2V",
+              "ok": false
+            }
+          ],
           "need": false,
           "hired": "normal",
           "branch": "task/a580-1-1",
@@ -70,7 +75,8 @@
     "session_01KiiAr4cAHYYqKJRiV6DNXU",
     "session_01KiiAr51SFvP7FJphRpWSrg",
     "session_01KiiAr5VuXSeqErdP1ppD8p",
-    "session_01KiiAr5CPZnGnx4sR88noY9"
+    "session_01KiiAr5CPZnGnx4sR88noY9",
+    "session_01KiiAr855NdiuxtxWhs4P2V"
   ],
   "asked": "Мороженое",
   "final": "",
