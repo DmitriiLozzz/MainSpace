@@ -1,20 +1,21 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
-import type { Claude, Plan, Project, Sessions } from '../types'
-import { CARD, DIM, FINAL, INK, LEVELS, LIME, LINE, MARK, RAISED, SESSION_STATES, STATES, SUB, TEXT, WARN } from './look'
-import { EMPTY, count, isRunning, toClaude, toProject } from './project'
+import type { Plan, Project, Sessions } from '../types'
+import { PAGE_TITLE, toPage, toRecord, toSelf } from './board'
+import { CARD, DIM, FINAL, INK, LEVELS, LIME, LINE, MARK, RAISED, SESSION_STATES, STATES, SUB, TECH, TEXT, WARN } from './look'
+import { EMPTY, count, isRunning, toProject } from './project'
 import * as say from './prompts'
 import { UNGROUPED, holder, keepers, toGroups, toSessions } from './tree'
 import type { Node } from './tree'
 
 const PANE = { id: 'lead-panel', title: 'Лид' }
-/** The small seat the desktop app gives a minimized pane, below the session's own cards. */
-const CARD_PANE = { id: 'lead-card', title: 'Лид', placement: 'widget' } as const
+/** The progress card of earlier versions: the app seated it as a second, empty tab. */
+const OLD_CARD = 'lead-card'
+const SETTLE_MS = 20_000
 
 const project = atom({ plugin: 'lead-panel', key: 'project' } as const, EMPTY, { shape: 'project-1' })
-const claude = atom({ plugin: 'lead-panel', key: 'claude' } as const, { projects: [], note: 'Загружаю' } as Claude, { shape: 'claude-1' })
-const sessions = atom({ plugin: 'lead-panel', key: 'sessions' } as const, { list: [], note: 'Загружаю' } as Sessions, { shape: 'sessions-1' })
+const sessions = atom({ plugin: 'lead-panel', key: 'sessions' } as const, { list: [], note: 'Загружаю', isKnown: false } as Sessions, { shape: 'sessions-2' })
 const flipped = atom({ plugin: 'lead-panel', key: 'flipped' } as const, [] as string[])
 const isConducted = atom({ plugin: 'lead-panel', key: 'isConducted' } as const, true)
 const isOpen = atom({ plugin: 'lead-panel', key: 'isOpen' } as const, false)
@@ -35,35 +36,76 @@ async function refresh($: EngineInterface): Promise<Project> {
   return next
 }
 
-/** The list comes from the cloud session's own tool, so a session without it has none. */
-async function loadClaude($: EngineInterface) {
-  const next = await $.mcp
-    .call('claude-code-remote', 'resolve_project_session', {})
-    .then(({ content }) => toClaude(content.map(one => (one.type === 'text' ? String(one.text) : '')).join('')))
-    .catch((): Claude => ({ projects: [], note: 'Список проектов доступен только в облачном чате' }))
-  await update($, claude, () => next)
-}
+const words = (content: readonly { type: string; text?: unknown }[]) =>
+  content.map(one => (one.type === 'text' ? String(one.text) : '')).join('\n')
 
 async function loadSessions($: EngineInterface) {
   const next = await $.mcp
-    .call('claude-code-remote', 'list_sessions', { mine: true, limit: 50 })
-    .then(({ content }) => toSessions(content.map(one => (one.type === 'text' ? String(one.text) : '')).join('')))
-    .catch((): Sessions => ({ list: [], note: 'Список сессий доступен только в облачном чате' }))
+    .call('claude-code-remote', 'list_sessions', { children: true, limit: 50 })
+    .then(({ content }) => toSessions(words(content)))
+    .catch((): Sessions => ({ list: [], note: 'Отдельные сессии есть только в облачном чате', isKnown: false }))
   await update($, sessions, () => next)
 }
 
 /** Asks a worker or a reviewer in its own chat; the lead spends nothing on it. */
 async function account($: EngineInterface, sessions: readonly string[], what: string) {
+  const call = (name: string, input: Record<string, string>) =>
+    $.mcp
+      .call('claude-code-remote', name, input)
+      .then(({ isError }) => !isError)
+      .catch(() => false)
+  const ask = (session: string) => call('send_message', { session_id: session, message: say.account(what), priority: 'next' })
+  // The lead archives chats that are done: such a one has to come back before it can answer.
   const answers = await Promise.all(
-    sessions.map(session =>
-      $.mcp
-        .call('claude-code-remote', 'send_message', { session_id: session, message: say.account(what), priority: 'next' })
-        .then(({ isError }) => !isError)
-        .catch(() => false),
-    ),
+    sessions.map(async session => (await ask(session)) || ((await call('unarchive_session', { session_id: session })) && ask(session))),
   )
   const isSent = answers.every(Boolean)
   $.ui.toast(isSent ? 'Отчёт запрошен. Откройте чат по ссылке: ответ появится там' : 'Не удалось спросить напрямую. Нажмите «Как дела?», спросит лид')
+}
+
+/** What the page was last told, and the write under way: one at a time, only on a change. */
+const page = { last: '', write: Promise.resolve() as Promise<unknown> }
+
+/** Tells the person's page of every lead how this chat stands. Only the lead's own chat does: workers hold the plan too. */
+async function tell($: EngineInterface, state: string) {
+  const { plan } = await read($, project)
+  if (!plan?.lead) return
+  const call = async (server: string, tool: string, input: Record<string, unknown>) => {
+    const { content, isError } = await $.mcp.call(server, tool, input)
+    if (isError) throw new Error(words(content))
+    return content
+  }
+  const self = toSelf(words(await call('claude-code-remote', 'get_session', {})))
+  if (self?.id !== plan.lead) return
+  const record = toRecord(plan, state ? { ...self, state } : self, (await read($, sessions)).list)
+  const now = JSON.stringify(record)
+  if (now === page.last) return
+  const kept = await $.store.get('page')
+  const slug =
+    typeof kept === 'string' && kept
+      ? kept
+      : toPage(words(await call('claude-artifacts', 'list_artifacts', { query: PAGE_TITLE })))
+  if (!slug) return
+  const path = `chats/${self.id}`
+  try {
+    const [head] = await call('claude-artifacts', 'db_get', { slug, path })
+    const { exists, version } = JSON.parse(head?.type === 'text' ? String(head.text) : '{}')
+    const data = { ...record, updated: new Date(await $.clock.now()).toISOString() }
+    await call('claude-artifacts', 'db_write', { slug, ops: [{ op: 'set', path, data, ...(exists ? { ifVersion: version } : {}) }] })
+  } catch (error) {
+    // The page may have been deleted and made anew: look for it next time.
+    await $.store.set('page', '')
+    throw error
+  }
+  await $.store.set('page', slug)
+  page.last = now
+}
+
+/** The page is a convenience: a chat that cannot reach it works on. */
+function publish($: EngineInterface, state = ''): Promise<unknown> {
+  page.write = page.write.then(() => tell($, state)).catch(() => undefined)
+
+  return page.write
 }
 
 async function look($: EngineInterface) {
@@ -78,15 +120,6 @@ async function open($: EngineInterface) {
   const opened = await $.ui.open(PANE)
   await look($)
   if (!opened.isPlaced) $.ui.toast('Здесь панель показать негде. Откройте чат в программе Claude на ПК или в браузере')
-}
-
-/** Keeps the small card up while a goal runs, on the one surface that has a seat for it. */
-async function placeCard($: EngineInterface, now: Project) {
-  const isUp = (await $.ui.panes()).some(pane => pane.id === CARD_PANE.id)
-  const isWanted = isRunning(now.plan) && (await $.session.surfaces()).includes('desktop')
-  if (isWanted === isUp) return
-  if (isUp) await $.ui.close({ id: CARD_PANE.id })
-  else if ((await $.store.get('card')) !== 'off') await $.ui.open(CARD_PANE)
 }
 
 async function send($: EngineInterface, label: string, text: string) {
@@ -110,9 +143,8 @@ export const register: Register = on => {
     await update($, isHidden, () => hidden === true)
     if (found.hasTemplate) void $.ui.open(PANE).then(() => look($))
     else await look($)
-    await placeCard($, found)
-    void loadClaude($)
-    void loadSessions($)
+    if ((await $.ui.panes()).some(pane => pane.id === OLD_CARD)) await $.ui.close({ id: OLD_CARD })
+    void loadSessions($).then(() => publish($))
 
     return next(e)
   })
@@ -130,22 +162,26 @@ export const register: Register = on => {
 
       return { value: undefined }
     }
-    if (e.id === CARD_PANE.id && e.origin.kind === 'person') await $.store.set('card', 'off')
 
     return next(e)
   })
 
   on('tool.call', async ($, e, next) => {
     const result = await next(e)
-    if (['Bash', 'PowerShell', 'Write', 'Edit'].includes(e.tool)) await refresh($)
+    if (['Bash', 'PowerShell', 'Write', 'Edit'].includes(e.tool)) {
+      const before = JSON.stringify((await read($, project)).plan)
+      if (JSON.stringify((await refresh($)).plan) !== before) void publish($, 'working')
+    }
 
     return result
   })
 
   on('turn.complete', async ($, e, next) => {
-    await placeCard($, await refresh($))
+    await refresh($)
     await update($, sent, () => '')
     void loadSessions($)
+    // The app settles whether the chat waits for the person only after the turn.
+    $.clock.after(SETTLE_MS, () => void loadSessions($).then(() => publish($)))
 
     return next(e)
   })
@@ -187,7 +223,6 @@ export const register: Register = on => {
     const now = await read($, project)
     const conducted = await read($, isConducted)
     const waiting = await read($, sent)
-    const mine = await read($, claude)
     const open = await read($, sessions)
     const turned = await read($, flipped)
 
@@ -387,7 +422,8 @@ export const register: Register = on => {
     const running = (plan: Plan) => {
       const tasks = plan.stages.flatMap(stage => stage.tasks)
       const { done, all } = count(tasks)
-      const mine = tasks.filter(one => one.state === 'blocked' || (one.state === 'plan_review' && !plan.isConducted))
+      const mine = tasks.filter(one => one.need || one.state === 'blocked' || (one.state === 'plan_review' && !plan.isConducted))
+      const waits = mine.length + (plan.tech.need ? 1 : 0)
 
       return (
         <Box flexDirection="column" gap="md">
@@ -417,10 +453,16 @@ export const register: Register = on => {
               {mine.map(one =>
                 card([
                   <Text color={paint(TEXT)}>{`${one.id}  ${one.title}`}</Text>,
-                  one.state === 'blocked'
+                  one.need
+                    ? caption('Исполнитель ждёт вас в своём чате')
+                    : one.state === 'blocked'
                     ? caption(one.note || 'Лиду нужно ваше решение')
                     : caption(`План: docs/plan/${one.id}.md в ветке ${one.branch}`),
-                  one.state === 'blocked'
+                  one.need
+                    ? keepers(one).sessions.map(session => (
+                        <Link key={session} href={`https://claude.ai/code/${session}`} label="Открыть чат" />
+                      ))
+                    : one.state === 'blocked'
                     ? reply(one.id, 'Ваш ответ', 'Ответить', `Ответ по ${one.id}`, text => say.answer(one.id, text))
                     : [
                         <Box>
@@ -440,7 +482,19 @@ export const register: Register = on => {
               <Text weight="semibold" color={paint(TEXT)}>
                 Лид
               </Text>,
-              mine.length > 0 ? { label: `Ждут вас: ${mine.length}`, color: WARN } : { label: 'Ведёт цель', color: LIME },
+              waits > 0 ? { label: `Ждут вас: ${waits}`, color: WARN } : { label: 'Ведёт цель', color: LIME },
+            )}
+            {plan.tech.state !== '' && (plan.tech.session !== '' || plan.tech.state !== 'ready') && (
+              <Box key="tech" flexDirection="column" paddingLeft={2}>
+                {line(
+                  plan.tech.session ? (
+                    <Link href={`https://claude.ai/code/${plan.tech.session}`} label="Технический отдел" />
+                  ) : (
+                    <Text color={paint(TEXT)}>Технический отдел</Text>
+                  ),
+                  plan.tech.need ? { label: 'Ждёт вас в чате', color: WARN } : TECH[plan.tech.state] ?? { label: plan.tech.state, color: DIM },
+                )}
+              </Box>
             )}
             {plan.stages.flatMap((stage, i) => {
               const part = count(stage.tasks)
@@ -524,54 +578,21 @@ export const register: Register = on => {
             ? running(now.plan)
             : form()}
         <Box flexDirection="column" gap="xs" marginTop="lg">
-          {caption('Сессии')}
+          {caption('Сессии этого диалога')}
           {sessionTree()}
-          {open.list.length > 0 &&
+          {open.isKnown &&
             reply('spawn', 'Что сделать в отдельной сессии', 'Запустить', 'Вложенная сессия', say.spawn)}
         </Box>
-        <Box flexDirection="column" gap="xs" marginTop="lg">
-          {caption('Проекты Claude')}
-          {mine.projects.length > 0
-            ? card(
-                mine.projects.map(one => (
-                  <Box key={one.id} flexDirection="column">
-                    <Link href={`https://claude.ai/code/project/${one.id}`} label={one.name} />
-                    {caption(one.id)}
-                  </Box>
-                )),
-              )
-            : caption(mine.note)}
-        </Box>
         <Box gap="sm" flexWrap="wrap" marginTop="lg">
-          {button('projects', 'Обновить списки', () => Promise.all([loadClaude($), loadSessions($)]))}
+          {button('refresh', 'Обновить', async () => {
+            await Promise.all([refresh($), loadSessions($)])
+            await publish($)
+          })}
           {button('remove', 'Убрать панель', async () => {
             await $.ui.close({ id: PANE.id })
             await look($)
           })}
         </Box>
-      </Box>
-    )
-  })
-
-  on('ui.render', { component: 'Pane', requestId: CARD_PANE.id }, async ($, e) => {
-    const { Box, Progress, Text } = $.ui.resolve(e)
-    const now = await read($, project)
-
-    if (e.props.placement !== 'widget') {
-      // Expanded by the person, or a surface with no small seat: the panel itself stands in.
-      return <Text dimColor>Подробности в панели «Лид». Эту вкладку можно закрыть.</Text>
-    }
-
-    if (!isRunning(now.plan)) return <Text dimColor>Лид: цели нет</Text>
-    const tasks = now.plan.stages.flatMap(stage => stage.tasks)
-    const { done, all } = count(tasks)
-    const mine = tasks.filter(one => one.state === 'blocked' || (one.state === 'plan_review' && !now.plan?.isConducted))
-
-    return (
-      <Box flexDirection="column" gap="xs" padding="sm">
-        <Text maxLines={2}>{now.plan.goal}</Text>
-        {all > 0 && <Progress label="Лид" value={done} max={all} valueText={`${done} из ${all}`} color={LIME} />}
-        {mine.length > 0 && <Text color={WARN}>{`Ждут вас: ${mine.length}`}</Text>}
       </Box>
     )
   })

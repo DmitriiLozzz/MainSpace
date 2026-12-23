@@ -25,7 +25,8 @@ const PLAN = {
   ],
 }
 
-const PROJECTS = JSON.stringify({ note: '', projects: [{ project_id: 'chan_01Ab', project_name: 'Сад' }, { project_id: 'x"><', project_name: 'Чужой' }] })
+const SELF = `Запись:\n${JSON.stringify({ ccr: { id: 'session_A', title: 'Сад', status_bucket: 'SESSION_STATUS_BUCKET_BLOCKED', post_turn_summary: { needs_action: 'Какой стиль?' }, session_context: { sources: [{ git_repository: { url: 'https://github.com/a/garden' } }] } } })}`
+const PAGES = JSON.stringify({ artifacts: [{ slug: 'чужая', rel: 'shared', title: 'Новый чат с лидом' }, { slug: 'page-1', rel: 'mine', title: 'Новый чат с лидом' }] })
 
 const SESSIONS = `Чужая запись:\n<other-session nonce="1">\n${JSON.stringify({
   ccr: {
@@ -42,8 +43,9 @@ const SESSIONS = `Чужая запись:\n<other-session nonce="1">\n${JSON.st
 })}\n</other-session nonce="1">`
 
 /** Stands for the engine: a repository with these files, and every prompt sent. */
-function engine(on: any, files: Record<string, string>, up: any[] = [], projects = PROJECTS, sessions = SESSIONS) {
+function engine(on: any, files: Record<string, string>, up: any[] = [], sessions = SESSIONS) {
   const asked: string[] = []
+  const written: any[] = []
   const closed: string[] = []
   const sent: string[] = []
   const opened: string[] = []
@@ -67,9 +69,13 @@ function engine(on: any, files: Record<string, string>, up: any[] = [], projects
   on('store.set', () => ({ value: undefined }))
   on('mcp.call', (_: unknown, e: any) => {
     asked.push(e.tool)
-    return { value: { isError: false, content: [{ type: 'text', text: e.tool === 'list_sessions' ? sessions : projects }] } }
+    if (e.tool === 'db_write') written.push(e.args)
+    const answers: Record<string, string> = { list_sessions: sessions, get_session: SELF, list_artifacts: PAGES, db_get: '{"exists":true,"version":7}' }
+    return { value: { isError: false, content: [{ type: 'text', text: answers[e.tool] ?? '' }] } }
   })
   on('clock.every', () => ({ value: undefined }))
+  on('clock.after', () => ({ value: undefined }))
+  on('clock.now', () => ({ value: 1767225600000 }))
   on('ui.close', (_: unknown, e: any) => {
     closed.push(e.id)
     panes.splice(0, panes.length, ...panes.filter(one => one.id !== e.id))
@@ -85,7 +91,7 @@ function engine(on: any, files: Record<string, string>, up: any[] = [], projects
     sent.push(e.text)
     return { text: e.text }
   })
-  return { asked, sent, opened, toasts, closed, panes }
+  return { asked, written, sent, opened, toasts, closed, panes }
 }
 
 const START = { cwd: '/p', surface: 'desktop', isInteractive: true } as const
@@ -103,7 +109,7 @@ for (const surface of SURFACES) {
     expect(toasts.length).toBe(1)
     await ui.input({ key: 'goal', text: 'Сделать игру' })
     expect(sent.length).toBe(1)
-    expect(sent[0]).toMatch(/Заполни в CLAUDE.md/)
+    expect(sent[0]).toMatch(/технического отдела/)
     expect(sent[0]).toMatch(/Дирижирование включено/)
     expect(sent[0]).toMatch(/Цель:\nСделать игру/)
     expect(/claude-lead/.test(sent[0] ?? '')).toBe(false)
@@ -167,27 +173,11 @@ test('the band button stays, whatever covers the panel', async ($, on) => {
   await band.unmount()
 })
 
-test('a running goal puts up the small card', async ($, on) => {
-  const { opened } = engine(on, { ...TEMPLATE, 'docs/plan/plan.json': JSON.stringify(PLAN) })
+test('a running goal opens one tab and clears the old card', async ($, on) => {
+  const { opened, closed } = engine(on, { ...TEMPLATE, 'docs/plan/plan.json': JSON.stringify(PLAN) }, [{ id: 'lead-card', isShown: true }])
   await $.session.start(START)
-  expect(opened.includes('lead-card')).toBe(true)
-  const ui: any = await $.ui.mount({
-    ...PANE, requestId: 'lead-card', surface: 'desktop', props: { ...PANE.props, placement: 'widget' } } as any)
-  expect((await ui.find({ type: 'Text', text: /Ждут вас/ }))?.text).toBe('Ждут вас: 2')
-  await ui.unmount()
-})
-
-
-test('the panel lists the Claude Projects with their codes', async ($, on) => {
-  engine(on, {})
-  await $.session.start(START)
-  const ui: any = await $.ui.mount({ ...PANE, surface: 'desktop' })
-  await ui.press({ key: 'projects' })
-  const drawn = JSON.stringify(await ui.drawn())
-  expect(drawn).toMatch(/claude\.ai\/code\/project\/chan_01Ab/)
-  expect(drawn).toMatch(/Сад/)
-  expect(drawn.includes('Чужой')).toBe(false)
-  await ui.unmount()
+  expect(opened).toEqual(['lead-panel'])
+  expect(closed).toEqual(['lead-card'])
 })
 
 for (const surface of SURFACES) {
@@ -195,7 +185,7 @@ for (const surface of SURFACES) {
     const { sent } = engine(on, {})
     await $.session.start(START)
     const ui: any = await $.ui.mount({ ...PANE, surface })
-    await ui.press({ key: 'projects' })
+    await ui.press({ key: 'refresh' })
     let drawn = JSON.stringify(await ui.drawn())
     expect(drawn).toMatch(/claude\.ai\/code\/session_B/)
     expect(drawn).toMatch(/Нужен ключ/)
@@ -217,10 +207,10 @@ for (const surface of SURFACES) {
 }
 
 test('an unreadable session list leaves a note', async ($, on) => {
-  engine(on, {}, [], PROJECTS, 'Error: denied')
+  engine(on, {}, [], 'Error: denied')
   await $.session.start(START)
   const ui: any = await $.ui.mount({ ...PANE, surface: 'desktop' })
-  await ui.press({ key: 'projects' })
+  await ui.press({ key: 'refresh' })
   expect(JSON.stringify(await ui.drawn())).toMatch(/Список сессий не получен/)
   expect(await ui.find({ key: 'reply-spawn' })).toBe(undefined)
   await ui.unmount()
@@ -253,7 +243,7 @@ test('trees stay shallow: the desktop app leaves deeper rows blank', async ($, o
   engine(on, { ...TEMPLATE, 'docs/plan/plan.json': JSON.stringify(PLAN) })
   await $.session.start(START)
   const ui: any = await $.ui.mount({ ...PANE, surface: 'desktop' })
-  await ui.press({ key: 'projects' })
+  await ui.press({ key: 'refresh' })
   const drawn = await ui.drawn()
   for (const words of ['Лейка', 'Полив']) {
     expect(depth(drawn, words) > 0).toBe(true)
@@ -280,5 +270,47 @@ test('a task whose worker has its own chat links to it', async ($, on) => {
   expect(drawn).toMatch(/Код, простая/)
   expect(sent.length).toBe(0)
   expect(drawn.includes('evil')).toBe(false)
+  await ui.unmount()
+})
+
+test('who needs the person is shown with a link, not a field', async ($, on) => {
+  const task = { id: '1-1', title: 'Полив', state: 'work', session: 'session_W', need: true }
+  const plan = { ...PLAN, stages: [{ title: 'Основа', tasks: [task] }], tech: { state: 'work', session: 'session_T', need: true } }
+  engine(on, { ...TEMPLATE, 'docs/plan/plan.json': JSON.stringify(plan) })
+  await $.session.start(START)
+  const ui: any = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  const drawn = JSON.stringify(await ui.drawn())
+  expect(drawn).toMatch(/Технический отдел/)
+  expect(drawn).toMatch(/code\/session_T/)
+  expect(drawn).toMatch(/Ждут вас: 2/)
+  expect(drawn).toMatch(/ждёт вас в своём чате/)
+  expect(await ui.find({ key: 'reply-1-1' })).toBe(undefined)
+  await ui.unmount()
+})
+
+test('the lead chat tells the page how it stands; a worker with the same plan does not', async ($, on) => {
+  const files = (lead: string) => ({ ...TEMPLATE, 'docs/plan/plan.json': JSON.stringify({ ...PLAN, lead }) })
+  const plan = files('session_A')
+  const { written, asked } = engine(on, plan)
+  await $.session.start(START)
+  const ui: any = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.press({ key: 'refresh' })
+  expect(written.length).toBe(1)
+  const [op] = written[0].ops
+  expect(written[0].slug).toBe('page-1')
+  expect(op.path).toBe('chats/session_A')
+  expect(op.ifVersion).toBe(7)
+  expect(op.data.ask).toBe('Какой стиль?')
+  expect(op.data.repo).toBe('garden')
+  expect(op.data.stages[0].tasks.length).toBe(3)
+  expect(op.data.updated).toBe('2026-01-01T00:00:00.000Z')
+
+  await ui.press({ key: 'refresh' })
+  expect(written.length).toBe(1)
+  plan['docs/plan/plan.json'] = files('session_Other')['docs/plan/plan.json']
+  await ui.press({ key: 'refresh' })
+  expect(written.length).toBe(1)
+  expect(asked.includes('resolve_project_session')).toBe(false)
+  expect(/Проекты Claude/.test(JSON.stringify(await ui.drawn()))).toBe(false)
   await ui.unmount()
 })

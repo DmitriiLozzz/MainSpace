@@ -6,7 +6,7 @@ const LEAD =
 
 export function start(
   goal: string,
-  project: { hasTemplate: boolean; isDescribed: boolean },
+  project: { hasTemplate: boolean },
   isConducted: boolean,
 ): string {
   const steps: string[] = []
@@ -14,12 +14,6 @@ export function start(
   if (!project.hasTemplate) {
     steps.push(
       `Поставь шаблон лида из репозитория ${TEMPLATE}: получи его копию вне папки проекта (в облаке сначала подключи репозиторий к сессии) и запусти из копии «python3 .claude/skills/lead/lead.py copy <корень этого проекта>» (на Windows python). Закоммить поставленные файлы.`,
-    )
-  }
-
-  if (!project.isDescribed) {
-    steps.push(
-      'Заполни в CLAUDE.md название, цель и команду проверки: возьми их из цели ниже и из самого проекта. Если проверять пока нечем, так и напиши. Остальные разделы не меняй. Закоммить.',
     )
   }
 
@@ -32,6 +26,9 @@ export function start(
         ? 'Дирижирование включено: веди сам, планы принимает проверяющий.'
         : 'Дирижирование выключено: план каждой задачи показывай мне и жди согласия.'
     }`,
+  )
+  steps.push(
+    'Проект сам не изучай и CLAUDE.md не заполняй: первым запусти воркера технического отдела, это его работа. Мне напиши не больше трёх строк со ссылкой на его чат, ход установки не описывай.',
   )
 
   return `Форма из панели лида. Сделай по порядку:\n${steps

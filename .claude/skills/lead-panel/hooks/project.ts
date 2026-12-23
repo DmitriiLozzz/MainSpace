@@ -1,5 +1,5 @@
 // Reads the project's files into what the panel draws.
-import type { Claude, Plan, Project, Stage, Task } from '../types'
+import type { Plan, Project, Stage, Task } from '../types'
 
 const PLACEHOLDER = '# Название проекта'
 
@@ -13,6 +13,13 @@ const rows = (value: unknown): Row[] =>
 
 /** A worker's or reviewer's own chat; empty when it runs inside the lead's. */
 const toSession = (value: unknown): string => (/^session_[A-Za-z0-9]+$/.test(text(value)) ? text(value) : '')
+
+/** The technical department, which prepares the project; an empty state for plans made before it. */
+function toTech(value: unknown): Plan['tech'] {
+  const [one = {}] = rows([value])
+
+  return { state: text(one.state), session: toSession(one.session), need: one.need === true }
+}
 
 export function parsePlan(source: string | null): Plan | null {
   if (source === null) return null
@@ -30,7 +37,9 @@ export function parsePlan(source: string | null): Plan | null {
   return {
     goal: text(raw.goal),
     isConducted: raw.conductor === true,
+    lead: toSession(raw.lead),
     finished: text(raw.finished),
+    tech: toTech(raw.tech),
     final: { state: text(raw.final), session: toSession(raw.final_session) },
     stages: rows(raw.stages).map(
       (stage): Stage => ({
@@ -44,6 +53,7 @@ export function parsePlan(source: string | null): Plan | null {
               note: text(one.note),
               branch: text(one.branch) || `task/${text(one.id)}`,
               session: toSession(one.session),
+              need: one.need === true,
               area: text(one.area),
               level: text(one.level),
               reviewers: rows(one.reviewers).map(each => toSession(each.session)).filter(Boolean),
@@ -73,23 +83,3 @@ export function count(tasks: readonly Task[]): { done: number; all: number } {
 }
 
 export const isRunning = (plan: Plan | null): plan is Plan => plan !== null && !plan.finished
-
-const PROJECT_ID = /^chan_[A-Za-z0-9]+$/
-
-/** Reads the answer of `resolve_project_session`: a list, or the only project there is. */
-export function toClaude(source: string): Claude {
-  let raw: Row
-
-  try {
-    raw = JSON.parse(source)
-  } catch {
-    return { projects: [], note: 'Список проектов не получен' }
-  }
-
-  const found = rows(raw?.projects).length > 0 ? rows(raw.projects) : rows([raw])
-  const projects = found
-    .map(one => ({ id: text(one.project_id), name: text(one.project_name) || 'Без названия' }))
-    .filter(one => PROJECT_ID.test(one.id))
-
-  return { projects, note: projects.length > 0 ? '' : 'Проектов не нашлось' }
-}
