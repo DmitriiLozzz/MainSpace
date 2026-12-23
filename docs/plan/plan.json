@@ -51,21 +51,19 @@
             "Код вычитан на ошибки сборки UE 5.7: подключённые заголовки, модули в Build.cs, макросы, пути к фигурам движка",
             "docs/icecream.md: до 10 простых шагов на русском — сборка, как найти и поставить объект, что должно быть видно, что прислать при ошибке; прямо сказано, что сборка и вид в облаке не проверены"
           ],
-          "state": "review",
+          "state": "merged",
           "returns": 0,
           "note": "",
-          "checked": "",
-          "reviewers": [
-            {
-              "session": "session_01KiiAr855NdiuxtxWhs4P2V",
-              "ok": false
-            }
-          ],
+          "checked": "faf0ade480edc4e1ed9a22999367620ec7262d86",
+          "reviewers": [],
           "need": false,
           "hired": "normal",
           "branch": "task/a580-1-1",
           "session": "session_01KiiAr5VuXSeqErdP1ppD8p",
-          "plan_ok": true
+          "plan_ok": true,
+          "judges": [
+            "session_01KiiAr855NdiuxtxWhs4P2V"
+          ]
         }
       ]
     }
