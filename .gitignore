@@ -20,3 +20,6 @@ Saved/
 Thumbs.db
 .claude/worktrees/
 __pycache__/
+
+# Blender backup copies
+*.blend[0-9]
