@@ -18,9 +18,6 @@
       "Edit(**/*.umap)"
     ]
   },
-  "worktree": {
-    "baseRef": "head"
-  },
   "hooks": {
     "PostToolUse": [
       {
