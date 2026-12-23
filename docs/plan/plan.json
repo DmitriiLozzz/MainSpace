@@ -56,7 +56,10 @@
           "note": "",
           "checked": "",
           "reviewers": [],
-          "need": false
+          "need": false,
+          "hired": "normal",
+          "branch": "task/a580-1-1",
+          "session": "session_01KiiAr5VuXSeqErdP1ppD8p"
         }
       ]
     }
@@ -64,7 +67,8 @@
   "finished": "",
   "opened": [
     "session_01KiiAr4cAHYYqKJRiV6DNXU",
-    "session_01KiiAr51SFvP7FJphRpWSrg"
+    "session_01KiiAr51SFvP7FJphRpWSrg",
+    "session_01KiiAr5VuXSeqErdP1ppD8p"
   ],
   "asked": "Мороженое",
   "final": "",
