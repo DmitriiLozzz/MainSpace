@@ -36,6 +36,15 @@
     ]
   },
   "enabledPlugins": {
-    "unreal-engine-skills-for-claude-code@claude-plugins-official": true
+    "unreal-engine-skills-for-claude-code@claude-plugins-official": true,
+    "project-panel@plants-collect-game": true
+  },
+  "extraKnownMarketplaces": {
+    "plants-collect-game": {
+      "source": {
+        "source": "github",
+        "repo": "DmitriiLozzz/PlantsCollectGame"
+      }
+    }
   }
 }

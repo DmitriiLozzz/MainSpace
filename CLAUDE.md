@@ -9,6 +9,7 @@
 - `Content/` — ассеты, хранятся в Git LFS
 - `Scripts/check_project.py` — статическая проверка, работает без движка
 - `Scripts/ue.ps1` — сборка, тесты и запуск редактора на Windows
+- `Tools/project-panel/` — панель «Пульт» с кнопками для Claude Code, открывается командой `/pult`
 
 ## Проверка работы
 - Всегда: `python3 Scripts/check_project.py` (после правок запускается хуком автоматически).

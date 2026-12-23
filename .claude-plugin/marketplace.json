@@ -1,0 +1,5 @@
+{
+  "name": "plants-collect-game",
+  "owner": { "name": "DmitriiLozzz" },
+  "plugins": [{ "name": "project-panel", "source": "./Tools/project-panel" }]
+}
