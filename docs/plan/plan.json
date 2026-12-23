@@ -53,10 +53,15 @@
             "Tools/checks/toad.py проверяет FBX, высоту, треугольники и материалы; команда из раздела «Проверка работы» в CLAUDE.md проходит",
             "В отчёте сказано: импорт в Unreal не проверен"
           ],
-          "state": "waiting",
+          "state": "planning",
           "returns": 0,
           "note": "",
-          "checked": ""
+          "checked": "",
+          "reviewers": [],
+          "need": false,
+          "hired": "normal",
+          "branch": "task/0ee1-1-1",
+          "session": "session_01KiiAr7jWdd3FZUDbVia8s1"
         }
       ]
     }
@@ -64,7 +69,8 @@
   "finished": "",
   "opened": [
     "session_01KiiAr5SbLhRgeT8Nj8qb43",
-    "session_01KiiAr64ETECpb7y9ecvBvr"
+    "session_01KiiAr64ETECpb7y9ecvBvr",
+    "session_01KiiAr7jWdd3FZUDbVia8s1"
   ],
   "asked": "Жаба",
   "final": "",
