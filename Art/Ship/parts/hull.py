@@ -93,22 +93,22 @@ def _knife(ctx, g=0.003):
     return k
 
 
-def _recess(ctx, cut_y=CUT_Y):
+def _recess(ctx, deeper=0.0):
     """Общая ниша, снимающая переднюю обшивку вокруг отсеков."""
     knives = []
     for name in ctx.layout.ROOMS:
         k = Builder("Recess")
         (x0, _, z0), (x1, _, z1) = ctx.layout.bounds(name)
-        m = CUT_MARGIN
+        m = CUT_MARGIN + deeper
         shape = [((x0 + x1) / 2 + x, (z0 + z1) / 2 + z) for x, z in rounded_rect(x1 - x0 + 2 * m, z1 - z0 + 2 * m, 0.5)]
-        k.plate(shape, -8, 8 + cut_y, "cut", r=0)
+        k.plate(shape, -8, 8 + CUT_Y + deeper, "cut", r=0)
         knives.append(k)
     return knives
 
 
 def _carve(b, ctx, deeper=0.0):
     """Вырезает нишу и отсеки. deeper прячет срез поясов внутрь корпуса, чтобы плоскости не совпали."""
-    for knife in _recess(ctx, CUT_Y + deeper):
+    for knife in _recess(ctx, deeper):
         b.cut(knife)
     return b.cut(_knife(ctx, 0.003 + deeper))
 
@@ -365,5 +365,4 @@ def build(ctx):
         for way, x in ((-1, -2.9), (1, 5.0)):
             end = (1.2 + way * 3.45 * math.cos(math.radians(turn)), -0.45 + way * 3.45 * math.sin(math.radians(turn)), 25.2)
             b.tube([end, (x, side * 3.05, DECK + 0.85 + sheer(x, DECK))], 0.035, "rope", seg=5)
-        b.tube([(-5.6, 0.3, 27.0), (-4.0, side * 2.7, 21.1)], 0.03, "rope", seg=5)
     b.tube([(-5.6, 0.3, 27.0), (1.2, 0, 29.2)], 0.03, "rope", seg=5)
