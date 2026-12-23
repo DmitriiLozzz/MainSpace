@@ -16,6 +16,7 @@ class Plant:
         self.height = height
         self.parts = []
         self.bones = {}
+        self.lid_close, self.lid_tilt = 92, 0
 
     def add(self, *parts):
         """Takes parts and lists of parts, returns the first one."""
@@ -46,8 +47,10 @@ class Plant:
         self.bone(right, np.asarray(head) * flip, np.asarray(tail) * flip,
                   parent and "_".join("r" if w == "l" else w for w in parent.split("_")))
 
-    def eye_bones(self, center, radius, parent=None):
-        """Eyes and lids for a face with the left eye at `center`."""
+    def eye_bones(self, center, radius, parent=None, close=92, tilt=0):
+        """Eyes and lids for a face with the left eye at `center`. The lids shut when turned by `close` degrees,
+        `tilt` is the `roll` given to eyelid(): shutting makes the rim level."""
+        self.lid_close, self.lid_tilt = close, tilt
         c = np.asarray(center, dtype=float)
         self.bone_pair("eye_l", c, c + [radius, 0, 0], parent)
         self.bone_pair("lid_l", c, c + [0, 0, radius], parent)

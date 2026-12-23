@@ -223,3 +223,62 @@ def trio(bodies, path, draft=False):
     shoot(path, 1680, 620, draft)
     for body in bodies:
         body.hide_render = False
+
+
+def posed(body, points, place, yaw):
+    """A copy of the plant frozen in a moment of a clip."""
+    mesh = body.data.copy()
+    mesh.vertices.foreach_set("co", points.ravel())
+    mesh.update()
+    twin = bpy.data.objects.new("Moment", mesh)
+    bpy.context.scene.collection.objects.link(twin)
+    twin.matrix_world = Matrix.Translation(place) @ Matrix.Rotation(math.radians(yaw), 4, "Z")
+    return twin
+
+
+def moments(clip, count=8):
+    """Evenly spread times, one of them exactly at the hit. A loop does not show its first moment twice."""
+    times = [clip.length * i / (count if clip.loop else count - 1) for i in range(count)]
+    if clip.hit is not None:
+        # An attack is over in a blink: more moments around the hit.
+        times = [0.0, clip.hit * 0.3, clip.hit * 0.6, clip.hit * 0.8, clip.hit, clip.hit * 1.3, clip.hit * 2, clip.length * 0.8]
+    return times
+
+
+def storyboard(actor, clip, path, draft=False):
+    """Moments of a clip from left to right: from three quarters above, from the side below. The line is the floor."""
+    clear_stage([actor.body, actor.rig])
+    actor.body.hide_render = True
+    times = moments(clip)
+    gap, drop, count = 132, 132, len(times)
+    middle = (0, 0, 50 - drop / 2)
+    studio(middle, 2.4)
+    floor = plain("Stand", (0.13, 0.10, 0.22))
+    for row, yaw in enumerate((35, 90)):
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, -row * drop - 1))
+        bpy.context.object.scale = (90, gap * count + 200, 2)
+        bpy.context.object.data.materials.append(floor)
+        for i, t in enumerate(times):
+            posed(actor.body, actor.frame(clip, t), Vector((0, (i - (count - 1) / 2) * gap, -row * drop)), yaw)
+    look(0, 5, middle, 3000, ortho=gap * count + 24)
+    shoot(path, 1920, 500, draft, samples=16)
+    actor.body.hide_render = False
+
+
+def film(actor, clip, folder, size=360, step=2):
+    """Frames of a clip in the battle light for a moving picture. Returns their paths."""
+    clear_stage([actor.body, actor.rig])
+    actor.body.hide_render = True
+    studio()
+    backdrop(plain("Floor", (0.045, 0.035, 0.09)))
+    disc((0, 0, -3), 46, 6, plain("Stand", (0.13, 0.10, 0.22)))
+    look(38, 14, (0, 0, 47), 420, lens=88)
+    paths, twin = [], None
+    for frame in range(0, clip.frames, step):
+        if twin:
+            bpy.data.objects.remove(twin)
+        twin = posed(actor.body, actor.frame(clip, frame / 30), Vector((0, 0, 0)), 0)
+        paths.append(folder / f"{frame:03d}.png")
+        shoot(paths[-1], size, size, samples=12)
+    actor.body.hide_render = False
+    return paths

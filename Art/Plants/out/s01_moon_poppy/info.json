@@ -16,6 +16,18 @@
     "body_01",
     "body_02",
     "head",
+    "petal_01",
+    "petal_02",
+    "petal_03",
+    "petal_04",
+    "petal_05",
+    "petal_06",
+    "petal_07",
+    "petal_08",
+    "petal_09",
+    "petal_10",
+    "petal_11",
+    "petal_12",
     "eye_l",
     "eye_r",
     "lid_l",
@@ -27,13 +39,52 @@
   ],
   "unweighted": 0,
   "influences": 2,
-  "library": "70bb87568f17d2362f32465e7ff022c22bab11b0c725ec47f4a9addc2440f84d",
+  "clips": {
+    "idle": {
+      "seconds": 2.0,
+      "loop": true
+    },
+    "walk": {
+      "seconds": 0.6,
+      "loop": true
+    },
+    "attack": {
+      "seconds": 0.9,
+      "loop": false,
+      "hit_time": 0.3
+    },
+    "hit": {
+      "seconds": 0.5,
+      "loop": false
+    },
+    "sleep": {
+      "seconds": 3.0,
+      "loop": true
+    },
+    "death": {
+      "seconds": 1.2,
+      "loop": false
+    }
+  },
   "draft": [],
-  "source": "4ebde7ded9d8b394a2b4e81bf8a687624980481b20d5126f45e5386635c0c176",
+  "library": "de1a3053fe36bb4cbb3a1416edb4870e06e4e999e73842734753de4ab10e27eb",
+  "source": "f982d1744d685b465b69f67a82568bc8142f5e165badb4a87044041d43958a22",
   "files": {
-    "SK_MoonPoppy.fbx": "8197e2ade7462e0442bf83c0b52fe0997b0402fa8bef5eb5421935795d502655",
-    "close.png": "acbabe9a8d2d337156a058d5eab6d521ca2808bef95785fddddf0502be661ec2",
-    "sheet.png": "bd352bd810cf9b9b370fefb34df71da1229f5070e5a9fda42363b30cb5ebf316",
-    "battle.png": "bdcadb7366ad98cd39d5c1cfe22f1c97e0b80cf50c66dc9b486d261a1113da31"
+    "SK_MoonPoppy.fbx": "209e069d9c90cdc4615cf8e81490a42d2e6dfe47f9e7080ede178a8a706e1794",
+    "close.png": "f60eb5a109cd4806c6f168c944ec943e5bf9f8a33558570780fcaa7501a92b9a",
+    "sheet.png": "4f80a7d17d9ec6927fbbcd235d7431b0f637ccc6514f273c6271dbdcf74eac3a",
+    "battle.png": "53106d8fb5614d0e64bac2fd16b9275cbafb55533c4e57878e1792a5c1d7df7c",
+    "anim/A_MoonPoppy_Idle.fbx": "ff7677905bcac96bca414e7a49ae2d162d060d2b55e8c7375e07f7bf3dcf116f",
+    "anim/A_MoonPoppy_Walk.fbx": "1fb9c0b950973a9ea39e7505b5cd9a077a463e9dd00bd5be01a55f1fdb66bc5b",
+    "anim/A_MoonPoppy_Attack.fbx": "3de21ee77a7a938cec25b114d0bc6c36639ea59ead30e626bfb155cf5bec045d",
+    "anim/A_MoonPoppy_Hit.fbx": "b354dc955c0ef608882e9cfd0e5beb1523947e03fbe87c9f83dd8f37de01001d",
+    "anim/A_MoonPoppy_Sleep.fbx": "2f8ee78f7e3cf54f7ed76d076f97312c1f13f24d0a6a0af67e3421049fb65f9b",
+    "anim/A_MoonPoppy_Death.fbx": "08ed868862f228438719a7471df496d90d4cc0688a48358af8f8ee9d313d17fa",
+    "anim/idle.png": "8a5d887caa1ac4551fd0abd38e2a7280002e11ca26b1e08c2313cc3780953cc3",
+    "anim/walk.png": "91cfa49c2c00da952e4cacd9e4fb55adf30799e5e0b34a5dc3526f9bfdac46b8",
+    "anim/attack.png": "504439b5749e6dc416e4e7d9aa030cbb306ff866787f5ac8ced5af242e5753a6",
+    "anim/hit.png": "fa1f330ac9e4cf4f37de43571b7eab8d5649ee1a2201ba7a955a57da5c35507c",
+    "anim/sleep.png": "a74da765ffaae322649ef3503457bc7e12e83ba3047eb3f99a9e4d8aabcd0169",
+    "anim/death.png": "cff054dded37792036ffa8859afda1ad7770ce838be61afaa5b36e880ecf0512"
   }
 }

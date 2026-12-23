@@ -1,5 +1,6 @@
 """Moon poppy: a calm dreamer with a pale moon face in two rows of violet petals."""
 from lib.face import Surface, eye, eyelid
+from lib.motion import TAU, Clip, common, pulse, track
 from lib.plant import Plant
 from lib.shapes import *
 
@@ -8,6 +9,7 @@ MOON, MOON_SHADE = "#fbeec2", "#cfa3b0"
 STEM, STEM_DARK, STEM_LIGHT = "#2f7d4f", "#12463f", "#8fce74"
 
 FACE = vec(7, 0, 66)
+PIVOT = (0, 0, 62)
 TILT = 14  # The flower looks a little up, into the battle camera.
 
 
@@ -72,8 +74,16 @@ def make():
                           cup=0.22, twist=13, ripple=0.9, waves=1.6, phase=i * 1.9, across=6, rings=9, crowd=1.7)
             petal.paint(petal_color(*colors), glow=lambda p: 0.12 * smooth(0.7, 1, p.t) * (p.side >= 0))
             head.append(petal)
+            # Each petal has a bone: the flower breathes, shuts and bursts open.
+            name = f"petal_{ring * 6 + i + 1:02d}"
+            root, tip = (rotate(q, LEFT, -TILT, PIVOT) for q in (vec(x, 0, 66) + out * 7, petal.p[petal.t.argmax()]))
+            plant.bone(name, root, tip, "head")
+            petal.bind((0.05, "head"), (0.3, name))
     face = ball(FACE, (11, 16.5, 16), 20, 12, pole=UP)
-    head.append(face.paint(lambda p: mix(mix("#f3d9b4", "#fff8dc", smooth(52, 74, p.p[:, 2])), MOON_SHADE, 0.75 * smooth(13, 4, p.p[:, 0])), glow=0.14))
+    # Only the front is a face: the back shows when the petals shut and must look like a part of the flower.
+    front = lambda p: smooth(4.5, 8, p.p[:, 0])
+    head.append(face.paint(lambda p: mix("#4a1a8c", mix(mix("#f3d9b4", "#fff8dc", smooth(52, 74, p.p[:, 2])), MOON_SHADE, 0.75 * smooth(13, 7, p.p[:, 0])), front(p)),
+                           glow=lambda p: 0.14 * front(p)))
     skin = Surface(face)
     # Glowing stamens frame the face like a halo.
     for i, a in enumerate(np.radians(fan(14))):
@@ -82,7 +92,7 @@ def make():
         head.append(tube([root, (root + tip) / 2 + out * 1.2, tip], 0.45, 3, 3, ends=0).paint("#c79bff", 0.2))
         head.append(ball(tip, (1.5, 1.5, 1.5), 6, 5).paint("#ffe58a", 0.6))
 
-    spot, size = FACE + vec(6.6, 7.3, 0.3), vec(5, 5.8, 6.9)
+    spot, size = FACE + vec(5.2, 7.3, 0.3), vec(6.5, 5.8, 6.7)
     for side, flip in (("l", 1), ("r", -1)):
         c = spot * [1, flip, 1]
         head += eye(c, size, side, iris="#5a2bb8", iris_low="#c9a2ff", look=(-flip * 3, -3), iris_angle=52, pupil_angle=30)
@@ -96,9 +106,39 @@ def make():
     # Crescent on the forehead.
     moon = skin.patch(lambda k: (4.2 * np.cos(np.pi * (1.12 + 0.76 * k)), 79.4 + 4.2 * np.sin(np.pi * (1.12 + 0.76 * k))), lambda k: 0.05 + 1.25 * float(np.sin(np.pi * k)), rings=10, lift=0.45)
     head.append(moon.paint("#8d4fe0", 0.35))
-    pivot = (0, 0, 62)
     for part in head:
-        part.turn(LEFT, -TILT, pivot)
+        part.turn(LEFT, -TILT, PIVOT)
         plant.add(part if part.weights else part.bind("head"))
-    plant.eye_bones(rotate(spot, LEFT, -TILT, pivot), 5)
+    plant.eye_bones(rotate(spot, LEFT, -TILT, PIVOT), 5, close=84, tilt=-9)
     return plant
+
+
+def dream(pose, t):
+    """Slow and dreamy: the flower turns after something unseen, the petals breathe."""
+    beat = TAU * t / 2.0
+    pose.turn("body_01", roll=2 * np.sin(beat))
+    pose.turn("head", yaw=5 * np.sin(beat - 0.8), roll=3 * np.sin(beat - 0.4))
+    pose.arms(lift=5 * np.sin(beat - 0.9))
+
+
+def radiance(pose, t):
+    """Shuts like a bud, gathers the light and bursts open towards the enemy."""
+    gather = track((0, 0), (0.19, 1), (0.23, 1), (0.30, 0), (0.9, 0))(t)
+    burst = track((0, 0), (0.22, 0), (0.30, 1), (0.42, 0.85), (0.9, 0))(t)
+    for i in range(1, 13):
+        inner = i > 6
+        late = 0.012 * (i % 3) * pulse(t, 0.4, 0.9)
+        pose.fold(f"petal_{i:02d}", (34 if inner else 44) * gather - (22 if inner else 30) * burst + 40 * late * burst)
+    pose.turn("body_01", pitch=-5 * gather + 7 * burst)
+    pose.turn("body_02", pitch=-13 * gather + 17 * burst)
+    pose.move("body_02", z=-4 * gather + 3 * burst)
+    pose.turn("head", pitch=16 * gather - 20 * burst)
+    pose.move("head", x=6 * burst)
+    pose.lids(0.95 * gather - 0.16 * burst)
+    pose.arms(lift=-20 * gather + 30 * burst, forward=24 * gather - 16 * burst)
+    pose.arms(lift=-14 * gather + 22 * burst, joint="02")
+
+
+def clips():
+    usual = common()
+    return {"idle": usual["idle"].plus(dream), "attack": Clip(0.9, radiance, hit=0.3)}

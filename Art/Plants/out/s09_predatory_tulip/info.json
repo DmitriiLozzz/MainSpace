@@ -2,14 +2,14 @@
   "name": "PredatoryTulip",
   "title": "Хищный тюльпан",
   "species": 9,
-  "triangles": 5470,
-  "vertices": 3047,
+  "triangles": 5574,
+  "vertices": 3099,
   "materials": 1,
   "height": 100.0,
   "bottom": 0.0,
   "size": [
-    66.52,
-    77.78
+    66.07,
+    77.25
   ],
   "bones": [
     "root",
@@ -34,13 +34,52 @@
   ],
   "unweighted": 0,
   "influences": 2,
-  "library": "70bb87568f17d2362f32465e7ff022c22bab11b0c725ec47f4a9addc2440f84d",
+  "clips": {
+    "idle": {
+      "seconds": 2.0,
+      "loop": true
+    },
+    "walk": {
+      "seconds": 0.6,
+      "loop": true
+    },
+    "attack": {
+      "seconds": 0.9,
+      "loop": false,
+      "hit_time": 0.3
+    },
+    "hit": {
+      "seconds": 0.5,
+      "loop": false
+    },
+    "sleep": {
+      "seconds": 3.0,
+      "loop": true
+    },
+    "death": {
+      "seconds": 1.2,
+      "loop": false
+    }
+  },
   "draft": [],
-  "source": "80a3c770cd466448189b6a014c2bb5ee564b60af1c8149979a097800344a0144",
+  "library": "de1a3053fe36bb4cbb3a1416edb4870e06e4e999e73842734753de4ab10e27eb",
+  "source": "78e6acf49b79fa3393b00bb5c47496800cc79b0243bbaf3c5f2eaa62999a7097",
   "files": {
-    "SK_PredatoryTulip.fbx": "b5a1db15eb056a6da6b696dd3ec0bea0f39668d852b1121f02228c5d70d160d0",
-    "close.png": "d2bd637268db985075fdd8be3a458b70c365f02eaffaf79cc3607a128949e381",
-    "sheet.png": "277079764492e085f481dc6fd02888c7325c2666df6bba4af2c60fab11216fc5",
-    "battle.png": "aab4960e1d199ff675a112b8c8df718273f5141e60bc2773af8f81ea2ddc05ed"
+    "SK_PredatoryTulip.fbx": "edb6a87662887745432c69feb6435882357a96d002fcf5368b814e2e774b31e2",
+    "close.png": "a4caaba2149395259d94f9e0f29afa84deb168d44dd9b69e86f74b4f897d5620",
+    "sheet.png": "6e7c6153845737191b076d77dcccedb623d710762b1d52fef286a9a7871cacc9",
+    "battle.png": "29f08a522d8182e1c39e211c68eb612a52d883b67562599359d78d6c02ce9034",
+    "anim/A_PredatoryTulip_Idle.fbx": "834ce6322b61c88d102a9ac550a4842560e193e04e794e8cb52a411d74750f97",
+    "anim/A_PredatoryTulip_Walk.fbx": "f0804f0ced77dc4ed219092922eb2b9a7c9f1bb20a9c41290f9b8e4d901aeea4",
+    "anim/A_PredatoryTulip_Attack.fbx": "b736e5e12befd4d1afb7c0fbb9f0ad5dd5b348f2ec6962d956261c19bfa59c8c",
+    "anim/A_PredatoryTulip_Hit.fbx": "ae37a3244d80bb4a971a50af50eb195e14255126e1c5c026ef0a9264009c07c5",
+    "anim/A_PredatoryTulip_Sleep.fbx": "eecafea6e5dba8fbadb1f17edb2b4b45c3efa5b1a27f113fb30b74f130060d98",
+    "anim/A_PredatoryTulip_Death.fbx": "6c8959ea519637eaa453b8a75a26a05bb8319726aaa1d12e322300f2f02b261e",
+    "anim/idle.png": "ca733ec74255c788523b81d12003cae537ea1db3894fe01b97793ffd391c6cfd",
+    "anim/walk.png": "209385ea8c58ad567e477456bceb707cf34147003d0713c97b823123ac9251ef",
+    "anim/attack.png": "b5aaabbc80da70a80cc8925b217ec40a133f995a1f5b61ed9dd32a1873000370",
+    "anim/hit.png": "3fccc5f5a812fc1e8c4c2f4e391d8cb1996ae11b92d07ff4a7f0cd2115ff2470",
+    "anim/sleep.png": "d14bf58ba0eef7b6fb67bb13cf6d79f5830968cc7da0ee3e7e88d8cf1aec0e22",
+    "anim/death.png": "742c546ddc701414e747c1312a89fc32e45b971fddb7aa53469953c3e178cc54"
   }
 }

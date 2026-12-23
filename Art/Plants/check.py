@@ -72,18 +72,39 @@ def fbx_values(data, place):
     return values
 
 
+TICKS = 46186158000  # FBX time in one second.
+
+
 def read_fbx(data):
-    """What the model file really holds."""
-    model = {"bones": [], "triangles": 0, "colors": False, "materials": 0, "meshes": 0}
+    """What the file really holds: the model, its bones as they stand, and the curves of a clip."""
+    if data[:18] != b"Kaydara FBX Binary":
+        raise ValueError("not a binary FBX")
+    model = {"bones": [], "triangles": 0, "colors": False, "materials": 0, "meshes": 0, "rest": {}, "curves": {}}
     weights, points = {}, 0
+    bones, nodes, curves, links = {}, set(), {}, []
     for name, _, first, last in fbx_nodes(data, 27, len(data)):
+        if name == "Connections":
+            for _, place, _, _ in fbx_nodes(data, first, last):
+                links.append(fbx_values(data, place))
         if name != "Objects":
             continue
         for kind, place, inside, stop in fbx_nodes(data, first, last):
             values = fbx_values(data, place)
             children = {n: (p, f, s) for n, p, f, s in fbx_nodes(data, inside, stop)}
             if kind == "Model" and values[2] == b"LimbNode":
-                model["bones"].append(values[1].split(b"\0")[0].decode())
+                bone = values[1].split(b"\0")[0].decode()
+                model["bones"].append(bone)
+                bones[values[0]] = bone
+                stand = {}
+                for _, line, _, _ in fbx_nodes(data, *children["Properties70"][1:]):
+                    line = fbx_values(data, line)
+                    if line[0] in (b"Lcl Translation", b"Lcl Rotation", b"Lcl Scaling"):
+                        stand[line[0].decode()] = line[4:7]
+                model["rest"][bone] = stand
+            elif kind == "AnimationCurveNode":
+                nodes.add(values[0])
+            elif kind == "AnimationCurve":
+                curves[values[0]] = (fbx_values(data, children["KeyTime"][0])[0], fbx_values(data, children["KeyValueFloat"][0])[0])
             elif kind == "Material":
                 model["materials"] += 1
             elif kind == "Geometry":
@@ -98,9 +119,67 @@ def read_fbx(data):
                 for i, w in zip(fbx_values(data, children["Indexes"][0])[0], fbx_values(data, children["Weights"][0])[0]):
                     total, count = weights.get(i, (0.0, 0))
                     weights[i] = (total + w, count + 1)
+    owner = {}
+    for link in links:
+        if link[1] in nodes and link[2] in bones:
+            owner[link[1]] = (bones[link[2]], link[3].decode())
+    model["parents"] = {bones[link[1]]: bones[link[2]] for link in links if link[1] in bones and link[2] in bones}
+    for link in links:
+        if link[1] in curves and link[2] in owner:
+            model["curves"][(*owner[link[2]], link[3].decode())] = curves[link[1]]
     model["unweighted"] = sum(1 for i in range(points) if weights.get(i, (0, 0))[0] < 0.99)
     model["influences"] = max((c for _, c in weights.values()), default=0)
     return model
+
+
+def far(kind, a, b):
+    """Difference of two values of a curve; a full turn is no difference."""
+    d = abs(a - b)
+    return min(d % 360, 360 - d % 360) if "Rotation" in kind else d
+
+
+def check_clip(where, name, clip, facts, model):
+    """The clip file against the skeleton of the model and the numbers of info.json."""
+    if facts["meshes"]:
+        fail(where, "a clip must hold only the skeleton")
+    if model:
+        if facts["parents"] != model["parents"]:
+            fail(where, "its skeleton is not the one of the model")
+        elif any(far(kind, x, y) > 0.05 for bone, stand in model["rest"].items() for kind, values in stand.items()
+                 for x, y in zip(values, facts["rest"][bone].get(kind, values))):
+            fail(where, "its bones stand differently than in the model")
+    if not facts["curves"]:
+        fail(where, "holds no movement")
+        return
+    seconds = max(t[-1] - t[0] for t, _ in facts["curves"].values()) / TICKS
+    if abs(seconds - clip["seconds"]) > 0.02:
+        fail(where, f"lasts {seconds:.2f} s, info.json says {clip['seconds']}")
+    moving = {bone for (bone, kind, _), (_, v) in facts["curves"].items() if max(far(kind, v[0], x) for x in v) > 0.1}
+    if "root" in moving:
+        fail(where, "moves the bone root, which belongs to the game")
+    if len(moving) < 3:
+        fail(where, "almost nothing moves")
+    if any("Scaling" in kind and max(abs(x - 1) for x in v) > 0.01 for (_, kind, _), (_, v) in facts["curves"].items()):
+        fail(where, "scales bones, clips may only turn and move them")
+    if name in rules.LOOPS:
+        jump = max((far(kind, v[0], v[-1]), bone) for (bone, kind, _), (_, v) in facts["curves"].items())
+        if jump[0] > 0.05:
+            fail(where, f"the loop does not close: {jump[1]} jumps by {jump[0]:.2f}")
+
+
+def check_clip_facts(where, clips):
+    if sorted(clips) != sorted(rules.CLIPS):
+        fail(where, f"clips {sorted(clips)}, expected {sorted(rules.CLIPS)}")
+        return
+    low, high = rules.CLIP_SECONDS
+    for name, clip in clips.items():
+        if not low <= clip["seconds"] <= high:
+            fail(where, f"{name} lasts {clip['seconds']} s, must be from {low} to {high}")
+        if clip["loop"] != (name in rules.LOOPS):
+            fail(where, f"{name}: a wrong loop mark")
+    hit = clips["attack"].get("hit_time")
+    if not isinstance(hit, (int, float)) or not 0 < hit < clips["attack"]["seconds"]:
+        fail(where, "attack has no hit_time inside the clip")
 
 
 def check_png(where, data):
@@ -158,14 +237,17 @@ def check_species(source):
         if number and info["species"] != int(number.group(1)):
             fail(name, f"species {info['species']} does not match the number in the file name")
         check_numbers(name, info, rules.triangle_limit(name))
-        model = f"SK_{asset}.fbx"
-        expected = {model} | {f"{p}.png" for p in rules.PICTURES}
-        if set(sums) != expected:
-            fail(name, f"info.json lists {sorted(sums)}, expected {sorted(expected)}")
-        for extra in sorted({p.name for p in folder.iterdir()} - expected - {"info.json"}):
-            if not extra.endswith((".blend", ".blend1")):
+        check_clip_facts(name, info["clips"])
+        files = rules.expected_files(asset)
+        if sorted(sums) != sorted(files):
+            fail(name, f"info.json lists other files than expected: {sorted(set(sums) ^ set(files))}")
+        for path in sorted(folder.rglob("*")):
+            extra = path.relative_to(folder).as_posix()
+            if path.is_file() and extra not in files and extra != "info.json" and not extra.endswith((".blend", ".blend1")):
                 fail(name, f"unexpected file {extra}")
-        for file in sorted(expected):
+        clip_names = {rules.clip_file(asset, c): c for c in rules.CLIPS}
+        model = None
+        for file in files:
             where = f"{name}/{file}"
             if not (folder / file).is_file():
                 fail(where, "is missing")
@@ -175,7 +257,7 @@ def check_species(source):
                 fail(where, "differs from the one described in info.json: build the plant again")
             if data is None:
                 continue
-            if file != model:
+            if file.endswith(".png"):
                 check_png(where, data)
                 continue
             try:
@@ -183,9 +265,14 @@ def check_species(source):
             except (struct.error, zlib.error, IndexError, KeyError, ValueError) as error:
                 fail(where, f"cannot be read as binary FBX: {error!r}")
                 continue
+            if file in clip_names:
+                if clip_names[file] in info["clips"]:
+                    check_clip(where, clip_names[file], info["clips"][clip_names[file]], facts, model)
+                continue
             if facts["meshes"] != 1 or not facts["colors"]:
                 fail(where, "must hold one mesh with vertex colours")
                 continue
+            model = facts
             check_numbers(where, facts, rules.triangle_limit(name))
             if facts["triangles"] != info["triangles"] or sorted(facts["bones"]) != sorted(info["bones"]):
                 fail(where, "triangles or bones differ from info.json")
@@ -221,7 +308,7 @@ def main():
                 check_png(f"overview/{picture}", data)
     for name, info in infos.items():
         if info:
-            print(f"{name}: {info.get('triangles')} triangles, {len(info.get('bones', []))} bones")
+            print(f"{name}: {info.get('triangles')} triangles, {len(info.get('bones', []))} bones, {len(info.get('clips', {}))} clips")
     if errors:
         print(f"\nProblems: {len(errors)}", *errors, sep="\n  ")
         return 1
