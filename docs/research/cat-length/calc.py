@@ -95,6 +95,16 @@ def by_breed(found):
     return {n: mean3([v for v, _ in s.values()]) for n, s in found.items()}
 
 
+def variant(rows, names, restore=None, drop=None):
+    """Основной расчёт, ориентир и только «неясно», если вернуть или убрать группу источников."""
+    changed = [{**r, "use": "да"} if r["source_group"] == restore else r
+               for r in rows if r["source_group"] != drop]
+    body = by_breed(collect(changed, names, BODY))
+    unclear = {n: v for n, v in by_breed(collect(changed, names, UNCLEAR)).items() if n not in body}
+    avg = lambda found: num(st.mean(v[MID] for v in found.values()))
+    return body, avg(body), avg({**body, **unclear}), avg(unclear)
+
+
 def num(x):
     return f"{x:.1f}".replace(".", ",")
 
@@ -151,6 +161,15 @@ def report(breeds, rows):
                f"до {num(drop[high])} (без породы: {ru[high]}).")
     out.append(f"- Сверка: беспородные кошки PMC7222765, среднее самцов и самок — {num(st.mean(STRAY))}; "
                f"основное среднее ниже на {num(st.mean(STRAY) - st.mean(mids.values()))}.")
+    _, _, guide, only = variant(rows, names, restore="a-z-facts")
+    base_guide, base_only = (num(st.mean(v[MID] for v in f.values())) for f in (mixed, unclear))
+    count = sum(r["source_group"] == "a-z-facts" for r in rows)
+    out.append(f"- Если вернуть {count} исключённых значений a-z-facts, ориентир станет {guide} вместо {base_guide}, "
+               f"«только неясно» — {only} вместо {base_only}; основной расчёт не меняется.")
+    reduced, avg, _, _ = variant(rows, names, drop="petobesity")
+    out.append(f"- Если убрать petobesity (тот же диапазон, что у самцов petful), мейн-кун станет "
+               f"{num(reduced['Maine Coon'][MID])} вместо {num(body['Maine Coon'][MID])}, "
+               f"основное среднее — {avg} вместо {num(st.mean(mids.values()))}.")
     missing = [n for n in names if n not in mixed]
     out.append(f"- Нет пригодного значения у {len(missing)} из {total} ({pct(len(missing), total)}): {', '.join(ru[n] for n in missing)}.")
     values = [r for r in rows if r["min"] or r["max"]]
