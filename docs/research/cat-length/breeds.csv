@@ -1,0 +1,61 @@
+breed,breed_ru,organizations,fife_codes,sources,access,note
+Abyssinian,Абиссинская,FIFe;CFA,ABY,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf https://cfa.org/breeds/,выдача,
+American Bobtail,Американский бобтейл,CFA,,https://cfa.org/breeds/,выдача,
+American Curl,Американский кёрл,FIFe;CFA,ACL+ACS,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf https://cfa.org/breeds/,выдача,длинношёрстный и короткошёрстный варианты объединены
+American Shorthair,Американская короткошёрстная,CFA,,https://cfa.org/breeds/,выдача,
+American Wirehair,Американская жесткошёрстная,CFA,,https://cfa.org/breeds/,выдача,
+Australian Mist,Австралийская дымчатая,TICA,,https://tica.org/phocadownload/Standing%20Rules%20Version%20B%2025-Apr-2023.pdf,выдача,
+Balinese,Балинезийская,FIFe;CFA,BAL,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf https://cfa.org/breeds/,выдача,"яванская (Balinese-Javanese) отличается окрасом, объединена"
+Bengal,Бенгальская,FIFe;CFA,BEN,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf https://cfa.org/breeds/,выдача,
+Birman,Священная бирма,FIFe;CFA,SBI,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf https://cfa.org/breeds/,выдача,
+Bombay,Бомбейская,CFA,,https://cfa.org/breeds/,выдача,в FIFe признана предварительно
+British,Британская,FIFe;CFA,BLH+BSH,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf https://cfa.org/breeds/,выдача,короткошёрстная и длинношёрстная объединены: в FIFe это пара
+Burmese,Бурманская,FIFe;CFA,BUR,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf https://cfa.org/breeds/,выдача,
+Burmilla,Бурмилла,FIFe;CFA,BML,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf https://cfa.org/breeds/,выдача,
+Chartreux,Шартрез,FIFe;CFA,CHA,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf https://cfa.org/breeds/,выдача,
+Chausie,Чаузи,TICA,,https://en.wikipedia.org/wiki/The_International_Cat_Association,выдача,
+Cornish Rex,Корниш-рекс,FIFe;CFA,CRX,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf https://cfa.org/breeds/,выдача,
+Devon Rex,Девон-рекс,FIFe;CFA,DRX,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf https://cfa.org/breeds/,выдача,
+Donskoy,Донской сфинкс,FIFe;TICA,DSP,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf https://tica.org/phocadownload/Standing%20Rules%20Version%20B%2025-Apr-2023.pdf,выдача,
+Egyptian Mau,Египетская мау,FIFe;CFA,MAU,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf https://cfa.org/breeds/,выдача,
+European Burmese,Европейская бурма,CFA,,https://cfa.org/breeds/,выдача,CFA ведёт отдельно от бурманской
+European Shorthair,Европейская короткошёрстная,FIFe,EUR,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf,выдача,
+Exotic,Экзотическая короткошёрстная,FIFe;CFA,EXO,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf https://cfa.org/breeds/,выдача,FIFe и CFA ведут отдельно от персидской
+German Rex,Немецкий рекс,FIFe,GRX,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf,выдача,
+Havana Brown,Гавана,CFA,,https://cfa.org/breeds/,выдача,
+Japanese Bobtail,Японский бобтейл,FIFe;CFA,JBS,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf https://cfa.org/breeds/,выдача,варианты по шерсти объединены
+Khao Manee,Као-мани,CFA;TICA,,https://cfa.org/breeds/ https://tica.org/phocadownload/Standing%20Rules%20Version%20B%2025-Apr-2023.pdf,выдача,
+Korat,Корат,FIFe;CFA,KOR,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf https://cfa.org/breeds/,выдача,
+Kurilian Bobtail,Курильский бобтейл,FIFe;TICA,KBL+KBS,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf https://en.wikipedia.org/wiki/The_International_Cat_Association,выдача,варианты по шерсти объединены
+LaPerm,Лаперм,FIFe;CFA;TICA,LPL+LPS,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf https://cfa.org/breeds/ https://en.wikipedia.org/wiki/The_International_Cat_Association,выдача,варианты по шерсти объединены
+Lykoi,Ликой,CFA;TICA,,https://cfa.org/breeds/ https://en.wikipedia.org/wiki/The_International_Cat_Association,выдача,в FIFe признан предварительно
+Maine Coon,Мейн-кун,FIFe;CFA,MCO,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf https://cfa.org/breeds/,выдача,
+Manx,Мэнкс,FIFe;CFA,MAN+CYM,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf https://cfa.org/breeds/,выдача,"кимрик — длинношёрстный мэнкс, CFA ведёт их одной породой"
+Minuet,Минуэт (наполеон),TICA,,https://en.wikipedia.org/wiki/The_International_Cat_Association,выдача,
+Munchkin,Манчкин,TICA,,https://en.wikipedia.org/wiki/The_International_Cat_Association,выдача,
+Nebelung,Нибелунг,TICA,,https://en.wikipedia.org/wiki/The_International_Cat_Association,выдача,в FIFe не признан
+Norwegian Forest,Норвежская лесная,FIFe;CFA,NFO,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf https://cfa.org/breeds/,выдача,
+Ocicat,Оцикет,FIFe;CFA,OCI,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf https://cfa.org/breeds/,выдача,
+Oriental,Ориентальная,FIFe;CFA,OLH+OSH,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf https://cfa.org/breeds/,выдача,варианты по шерсти объединены
+Persian,Персидская,FIFe;CFA,PER,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf https://cfa.org/breeds/,выдача,"гималайская отличается окрасом, объединена"
+Peterbald,Петерболд,FIFe;TICA,PEB,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf https://en.wikipedia.org/wiki/The_International_Cat_Association,выдача,
+Pixiebob,Пиксибоб,TICA,,https://en.wikipedia.org/wiki/The_International_Cat_Association,выдача,
+RagaMuffin,Рагамаффин,CFA,,https://cfa.org/breeds/,выдача,
+Ragdoll,Рэгдолл,FIFe;CFA,RAG,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf https://cfa.org/breeds/,выдача,
+Russian Blue,Русская голубая,FIFe;CFA,RUS,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf https://cfa.org/breeds/,выдача,
+Savannah,Саванна,TICA,,https://tica.org/phocadownload/Standing%20Rules%20Version%20B%2025-Apr-2023.pdf,выдача,
+Scottish Fold,Шотландская вислоухая,CFA,,https://cfa.org/breeds/,выдача,варианты по шерсти объединены
+Selkirk Rex,Селкирк-рекс,FIFe;CFA,SRL+SRS,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf https://cfa.org/breeds/,выдача,варианты по шерсти объединены
+Siamese,Сиамская,FIFe;CFA,SIA,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf https://cfa.org/breeds/,выдача,"Colorpoint Shorthair (CFA) отличается окрасом, объединена"
+Siberian,Сибирская,FIFe;CFA,SIB+NEM,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf https://cfa.org/breeds/,выдача,"невская маскарадная отличается окрасом, объединена"
+Singapura,Сингапура,FIFe;CFA,SIN,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf https://cfa.org/breeds/,выдача,
+Snowshoe,Сноу-шу,FIFe,SNO,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf,выдача,
+Sokoke,Сококе,FIFe,SOK,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf,выдача,
+Somali,Сомалийская,FIFe;CFA,SOM,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf https://cfa.org/breeds/,выдача,FIFe и CFA ведут отдельно от абиссинской
+Sphynx,Сфинкс,FIFe;CFA,SPH,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf https://cfa.org/breeds/,выдача,
+Thai,Тайская,FIFe;TICA,THA,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf https://tica.org/phocadownload/Standing%20Rules%20Version%20B%2025-Apr-2023.pdf,выдача,
+Tonkinese,Тонкинская,CFA;TICA,,https://cfa.org/breeds/ https://tica.org/phocadownload/Standing%20Rules%20Version%20B%2025-Apr-2023.pdf,выдача,
+Toybob,Тойбоб,CFA,,https://cfa.org/breeds/,выдача,
+Toyger,Тойгер,TICA,,https://tica.org/phocadownload/Standing%20Rules%20Version%20B%2025-Apr-2023.pdf,выдача,
+Turkish Angora,Турецкая ангора,FIFe;CFA;TICA,TUA,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf https://cfa.org/breeds/ https://tica.org/phocadownload/Standing%20Rules%20Version%20B%2025-Apr-2023.pdf,выдача,
+Turkish Van,Турецкий ван,FIFe;CFA;TICA,TUV,https://fifeweb.org/wp-content/uploads/2023/12/ems_system_en.pdf https://cfa.org/breeds/ https://tica.org/phocadownload/Standing%20Rules%20Version%20B%2025-Apr-2023.pdf,выдача,

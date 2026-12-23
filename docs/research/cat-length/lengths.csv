@@ -1,0 +1,141 @@
+breed,min,max,unit,sex,measure,basis,source_group,use,url,checked,access,note
+Abyssinian,18,18,in,оба,без хвоста,инструкция,hepper,да,https://articles.hepper.com/abyssinian-cats-size-weight-growth-chart/,2026-12-23,выдача,"хвост исключён по инструкции измерения на той же странице; возраст 12 месяцев, источник считает рост к этому времени законченным"
+Abyssinian,12,16,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/abyssinian-cat,2026-12-23,выдача,«body length» без описания способа измерения
+Abyssinian,30.5,40.6,cm,оба,с хвостом,,litter-robot,да,https://www.litter-robot.com/uk/blog/abyssinian-cat/,2026-12-23,выдача,от носа до конца хвоста
+American Bobtail,17,19,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/american-bobtail-cat,2026-12-23,выдача,«body length» без описания способа измерения
+American Curl,16,21,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/american-curl-cat,2026-12-23,выдача,«body length» без описания способа измерения
+American Curl,18,20,in,оба,неясно,,catster,да,https://www.catster.com/cat-breeds/american-curl-cat/,2026-12-23,выдача,
+American Shorthair,12,15,in,оба,без хвоста,прямо,catster,да,https://www.catster.com/lifestyle/american-shorthair-cat-size-growth-chart/,2026-12-23,выдача,возраст 1 год; сам источник называет оценку приблизительной
+American Shorthair,12,15,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/american-shorthair-cat,2026-12-23,выдача,«body length» без описания способа измерения
+American Wirehair,11,13,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/american-wirehair-cat,2026-12-23,выдача,«body length» без описания способа измерения
+Australian Mist,,,,,,,,нет,,2026-12-23,выдача,"поиск длины не дал (найдены только высота, вес или описание)"
+Balinese,12,18,in,оба,без хвоста,инструкция,range-12-18,да,https://www.catster.com/cat-breeds/balinese-vs-siamese-cat/,2026-12-23,выдача,"для сиамской в той же таблице сказано «без хвоста», для балинезийской пометка видна только в пересказе"
+Balinese,,18,in,оба,без хвоста,прямо,a-z,нет,https://a-z-animals.com/animals/balinese/,2026-12-23,выдача,только «до»
+Balinese,12,16,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/javanese-cat,2026-12-23,выдача,«body length» без описания способа измерения; страница о яванской
+Bengal,14,16,in,самцы,без хвоста,прямо,petful,да,https://www.petful.com/cat-breeds/bengal-cat-size/,2026-12-23,выдача,таблица страницы
+Bengal,13,15,in,самки,без хвоста,прямо,petful,да,https://www.petful.com/cat-breeds/bengal-cat-size/,2026-12-23,выдача,таблица страницы
+Bengal,15,18,in,самцы,без хвоста,прямо,petful,нет,https://www.petful.com/cat-breeds/bengal-cat-size/,2026-12-23,выдача,"текст той же страницы противоречит её таблице; взята таблица, в ней есть оба пола"
+Bengal,14,18,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/bengal-cat,2026-12-23,выдача,«body length» без описания способа измерения
+Bengal,14,18,in,самцы,неясно,,ukpets,да,https://www.ukpets.com/blog/bengal-cat-size/,2026-12-23,выдача,
+Bengal,14,15,in,самки,неясно,,ukpets,да,https://www.ukpets.com/blog/bengal-cat-size/,2026-12-23,выдача,
+Bengal,16,18,in,оба,неясно,,range-16-18,да,https://www.catster.com/lifestyle/bengal-cat-size-weight-growth-chart/,2026-12-23,выдача,
+Bengal,16,18,in,оба,неясно,,range-16-18,нет,https://purebredkitties.com/blogs/bengal-cat/how-big-do-bengal-cats-get-compared-to-other-breeds,2026-12-23,выдача,другая мера: от основания шеи
+Birman,15,18,in,оба,без хвоста,инструкция,hepper,да,https://articles.hepper.com/birman-cats-size-weight-growth-chart/,2026-12-23,выдача,хвост исключён по инструкции измерения на той же странице; возраст 14 месяцев
+Birman,15,18,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/birman-cat,2026-12-23,выдача,«body length» без описания способа измерения
+Birman,38.1,45.7,cm,оба,с хвостом,,litter-robot,да,https://www.litter-robot.com/uk/blog/birman-cat/,2026-12-23,выдача,от носа до кончика хвоста
+Bombay,13,20,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/bombay-cat,2026-12-23,выдача,«body length» без описания способа измерения
+Bombay,13,20,in,оба,неясно,,dimensions,да,https://articles.hepper.com/burmese-vs-bombay-cat/,2026-12-23,выдача,
+British,22,25,in,оба,без хвоста,прямо,range-22-25,да,https://articles.hepper.com/british-shorthair-vs-ragdoll-cat/,2026-12-23,выдача,"другая страница (catster, сравнение с сибирской) относит тот же диапазон к длине с хвостом"
+British,22,25,in,оба,без хвоста,инструкция,range-22-25,да,https://resources.pangovet.com/pet-health-wellness/cats/how-big-will-british-shorthair-cat-get/,2026-12-23,выдача,хвост исключён по инструкции измерения на той же странице
+British,22,25,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/british-shorthair-cat,2026-12-23,выдача,«body length» без описания способа измерения
+British,22,25,in,оба,с хвостом,,range-22-25,да,https://www.catster.com/lifestyle/siberian-cat-size-compared/,2026-12-23,выдача,тот же диапазон назван длиной с хвостом
+Burmese,,18,in,оба,без хвоста,прямо,a-z,нет,https://a-z-animals.com/blog/top-9-longest-cats/,2026-12-23,выдача,только «до»
+Burmese,15,18,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/burmese-cat,2026-12-23,выдача,«body length» без описания способа измерения
+Burmese,15,18,in,оба,неясно,,dimensions,да,https://articles.hepper.com/burmese-vs-bombay-cat/,2026-12-23,выдача,
+Burmilla,,20,in,оба,неясно,,litter-robot,нет,https://www.litter-robot.com/blog/burmilla-cat/,2026-12-23,выдача,только «до»
+Chartreux,15,18,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/chartreux-cat,2026-12-23,выдача,«body length» без описания способа измерения
+Chartreux,32,32,in,самцы,неясно,,a-z-facts,нет,https://a-z-animals.com/animals/chartreux/,2026-12-23,выдача,"нет ясности, что измерено: на других страницах того же сайта числа в разы расходятся, у части пород самки длиннее самцов"
+Chartreux,27,27,in,самки,неясно,,a-z-facts,нет,https://a-z-animals.com/animals/chartreux/,2026-12-23,выдача,"нет ясности, что измерено: на других страницах того же сайта числа в разы расходятся, у части пород самки длиннее самцов"
+Chausie,12,18,in,оба,неясно,,a-z,нет,https://a-z-animals.com/blog/top-9-longest-cats/,2026-12-23,выдача,не подтвердилось: повторный запрос дал с этой страницы только «до 22»
+Chausie,,22,in,оба,с хвостом,,litter-robot,нет,https://www.litter-robot.com/blog/chausie-cat/,2026-12-23,выдача,только «до»
+Cornish Rex,12,17,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/cornish-rex-cat,2026-12-23,выдача,«body length» без описания способа измерения
+Cornish Rex,24,24,in,самцы,неясно,,a-z-facts,нет,https://a-z-animals.com/animals/corn-rex-cat-cornish-rex/,2026-12-23,выдача,"нет ясности, что измерено: на других страницах того же сайта числа в разы расходятся, у части пород самки длиннее самцов"
+Cornish Rex,28,28,in,самки,неясно,,a-z-facts,нет,https://a-z-animals.com/animals/corn-rex-cat-cornish-rex/,2026-12-23,выдача,"нет ясности, что измерено: на других страницах того же сайта числа в разы расходятся, у части пород самки длиннее самцов"
+Devon Rex,15,18,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/devon-rex-cat,2026-12-23,выдача,«body length» без описания способа измерения
+Devon Rex,27,27,in,самцы,неясно,,a-z-facts,нет,https://a-z-animals.com/animals/devon-rex/,2026-12-23,выдача,"нет ясности, что измерено: на других страницах того же сайта числа в разы расходятся, у части пород самки длиннее самцов"
+Devon Rex,25,25,in,самки,неясно,,a-z-facts,нет,https://a-z-animals.com/animals/devon-rex/,2026-12-23,выдача,"нет ясности, что измерено: на других страницах того же сайта числа в разы расходятся, у части пород самки длиннее самцов"
+Donskoy,13,16,in,оба,неясно,,litter-robot,да,https://www.litter-robot.com/uk/blog/donskoy-cat/,2026-12-23,выдача,
+Egyptian Mau,12,14,in,оба,без хвоста,инструкция,hepper,да,https://articles.hepper.com/egyptian-mau-size-weight-growth-chart/,2026-12-23,выдача,хвост исключён по инструкции измерения на той же странице
+Egyptian Mau,16,20,in,оба,без хвоста,прямо,catster,да,https://www.catster.com/lifestyle/egyptian-mau-size-weight-growth-chart/,2026-12-23,выдача,
+Egyptian Mau,12,15,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/egyptian-mau-cat,2026-12-23,выдача,«body length» без описания способа измерения
+European Burmese,15,18,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/european-burmese-cat,2026-12-23,выдача,«body length» без описания способа измерения
+European Shorthair,80,100,cm,оба,с хвостом,,maxizoo,да,https://maxizoo.ie/magazine/cat/breed/european-shorthair,2026-12-23,выдача,«head-tail length»
+Exotic,16,19,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/exotic-shorthair-cat,2026-12-23,выдача,«body length» без описания способа измерения
+German Rex,,,,,,,,нет,,2026-12-23,выдача,"поиск длины не дал (найдены только высота, вес или описание)"
+Havana Brown,12,15,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/havana-brown-cat,2026-12-23,выдача,«body length» без описания способа измерения
+Havana Brown,12,16,in,оба,неясно,,cuteness,да,https://www.cuteness.com/13776783/havana-brown-cat-breed-characteristics,2026-12-23,выдача,
+Japanese Bobtail,13,15,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/japanese-bobtail-cat,2026-12-23,выдача,«body length» без описания способа измерения
+Khao Manee,10,12,in,оба,неясно,,cuteness,нет,https://www.cuteness.com/13776010/khao-manee-cat-breed-characteristics,2026-12-23,выдача,другие сайты дают те же числа как высоту
+Khao Manee,,18,in,оба,неясно,,litter-robot,нет,https://www.litter-robot.com/blog/khao-manee-cat/,2026-12-23,выдача,только «до»
+Korat,15,18,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/korat-cat,2026-12-23,выдача,«body length» без описания способа измерения
+Kurilian Bobtail,,,,,,,,нет,,2026-12-23,выдача,"поиск длины не дал (найдены только высота, вес или описание)"
+LaPerm,12,16,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/laperm-cat,2026-12-23,выдача,«body length» без описания способа измерения
+Lykoi,11,14,in,оба,неясно,,litter-robot,да,https://www.litter-robot.com/blog/lykoi-cat/,2026-12-23,выдача,
+Lykoi,12,15,in,самцы,неясно,,a-z,да,https://a-z-animals.com/animals/lykoi-cat/,2026-12-23,выдача,
+Lykoi,9,12,in,самки,неясно,,a-z,да,https://a-z-animals.com/animals/lykoi-cat/,2026-12-23,выдача,
+Maine Coon,19,30,in,самцы,без хвоста,прямо,petful,да,https://www.petful.com/cat-breeds/maine-coon-size/,2026-12-23,выдача,
+Maine Coon,16,22,in,самки,без хвоста,прямо,petful,да,https://www.petful.com/cat-breeds/maine-coon-size/,2026-12-23,выдача,
+Maine Coon,19,30,in,оба,без хвоста,прямо,petobesity,да,https://www.petobesityprevention.org/weight-comparison/american-maine-coon,2026-12-23,выдача,"один диапазон для обоих полов; совпадает с диапазоном самцов petful, независимость сомнительна"
+Maine Coon,18,40,in,оба,без хвоста,прямо,mainecooncentral,нет,https://www.mainecooncentral.com/maine-coon-size,2026-12-23,выдача,верх 40 дюймов на том же сайте назван длиной с хвостом
+Maine Coon,19,32,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/maine-coon-cat,2026-12-23,выдача,«body length» без описания способа измерения
+Maine Coon,30,40,in,самцы,с хвостом,,petful,да,https://www.petful.com/cat-breeds/maine-coon-size/,2026-12-23,выдача,
+Maine Coon,24,34,in,самки,с хвостом,,petful,да,https://www.petful.com/cat-breeds/maine-coon-size/,2026-12-23,выдача,
+Manx,14,16,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/manx-cat,2026-12-23,выдача,«body length» без описания способа измерения
+Minuet,,,,,,,,нет,,2026-12-23,выдача,"поиск длины не дал (найдены только высота, вес или описание)"
+Munchkin,13,18,in,оба,неясно,,a-z,да,https://a-z-animals.com/blog/how-big-do-munchkin-cats-get-average-size-and-growth-milestones/,2026-12-23,выдача,
+Munchkin,,18,in,оба,с хвостом,,litter-robot,нет,https://www.litter-robot.com/blog/munchkin-cat/,2026-12-23,выдача,только «до»
+Nebelung,,16,in,оба,неясно,,litter-robot,нет,https://www.litter-robot.com/blog/nebelung-cat/,2026-12-23,выдача,только «до»
+Norwegian Forest,14,18,in,самцы,без хвоста,прямо,petful,да,https://www.petful.com/cat-breeds/norwegian-forest-cat-size/,2026-12-23,выдача,
+Norwegian Forest,12,16,in,самки,без хвоста,прямо,petful,да,https://www.petful.com/cat-breeds/norwegian-forest-cat-size/,2026-12-23,выдача,
+Norwegian Forest,12,18,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/norwegian-forest-cat,2026-12-23,выдача,«body length» без описания способа измерения
+Norwegian Forest,,36,in,оба,с хвостом,,litter-robot,нет,https://www.litter-robot.com/blog/norwegian-forest-cat-size/,2026-12-23,выдача,только «до»
+Ocicat,13,16,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/ocicat,2026-12-23,выдача,«body length» без описания способа измерения
+Oriental,16,18,in,оба,без хвоста,прямо,catster,да,https://www.catster.com/lifestyle/how-big-do-oriental-shorthair-cats-get/,2026-12-23,выдача,возраст 2 года; длинношёрстный вариант не измерен
+Oriental,12,15,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/oriental-cat,2026-12-23,выдача,«body length» без описания способа измерения
+Oriental,11,14,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/oriental-shorthair-cat,2026-12-23,выдача,«body length» без описания способа измерения
+Persian,14.5,17.5,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/persian-cat,2026-12-23,выдача,«body length» без описания способа измерения
+Persian,17,19,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/himalayan-cat,2026-12-23,выдача,«body length» без описания способа измерения; страница о гималайской
+Persian,14,18,in,оба,неясно,,hepper,да,https://articles.hepper.com/most-beautiful-cat-breeds/,2026-12-23,выдача,
+Persian,30,30,in,самцы,неясно,,a-z-facts,нет,https://a-z-animals.com/animals/himalayan/,2026-12-23,выдача,"нет ясности, что измерено: на других страницах того же сайта числа в разы расходятся, у части пород самки длиннее самцов"
+Persian,27,27,in,самки,неясно,,a-z-facts,нет,https://a-z-animals.com/animals/himalayan/,2026-12-23,выдача,"нет ясности, что измерено: на других страницах того же сайта числа в разы расходятся, у части пород самки длиннее самцов"
+Persian,35.6,45.7,cm,оба,с хвостом,,litter-robot,да,https://www.litter-robot.com/ca/blog/persian-cat/,2026-12-23,выдача,от носа до кончика хвоста
+Peterbald,12,17,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/peterbald-cat,2026-12-23,выдача,«body length» без описания способа измерения
+Peterbald,,17,in,оба,с хвостом,,litter-robot,нет,https://www.litter-robot.com/blog/peterbald-cat/,2026-12-23,выдача,только «до»
+Pixiebob,13,17,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/pixie-bob-cat,2026-12-23,выдача,«body length» без описания способа измерения
+Pixiebob,,24,in,оба,неясно,,petful,нет,https://www.petful.com/cat-breeds/pixie-bob-cat-size/,2026-12-23,выдача,другая мера: от груди до крупа; только «до»
+RagaMuffin,12,18,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/ragamuffin-cat,2026-12-23,выдача,«body length» без описания способа измерения
+Ragdoll,17,21,in,оба,без хвоста,прямо,range-17-21,да,https://www.petful.com/cat-breeds/ragdoll-cat-size/,2026-12-23,выдача,
+Ragdoll,17,21,in,оба,без хвоста,прямо,range-17-21,да,https://a-z-animals.com/pets/cats/cat-comparison/ragdoll-vs-siamese/,2026-12-23,выдача,
+Ragdoll,17,21,in,оба,без хвоста,прямо,range-17-21,да,https://www.catster.com/lifestyle/ragdoll-cat-size/,2026-12-23,выдача,
+Ragdoll,16,21,in,оба,без хвоста,прямо,range-16-21,да,https://cardioid-hyperboloid-pmdm.squarespace.com/blog/how-big-are-ragdoll-cats-ragdoll-size-chart,2026-12-23,выдача,
+Ragdoll,17,21,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/ragdoll-cat,2026-12-23,выдача,«body length» без описания способа измерения
+Russian Blue,15,18,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/russian-blue-cat,2026-12-23,выдача,«body length» без описания способа измерения
+Russian Blue,31,31,in,самцы,неясно,,a-z-facts,нет,https://a-z-animals.com/animals/russian-blue/,2026-12-23,выдача,"нет ясности, что измерено: на других страницах того же сайта числа в разы расходятся, у части пород самки длиннее самцов"
+Russian Blue,27,27,in,самки,неясно,,a-z-facts,нет,https://a-z-animals.com/animals/russian-blue/,2026-12-23,выдача,"нет ясности, что измерено: на других страницах того же сайта числа в разы расходятся, у части пород самки длиннее самцов"
+Russian Blue,,24,in,оба,с хвостом,,litter-robot,нет,https://www.litter-robot.com/blog/russian-blue-cat/,2026-12-23,выдача,только «до»
+Savannah,16,25,in,оба,без хвоста,инструкция,hepper,да,https://articles.hepper.com/savannah-cat-size/,2026-12-23,выдача,"хвост исключён по инструкции измерения на той же странице (во второй выдаче указания на способ не было); F1 22–25, F2 20–24, F3 18–21, F4 16–19, F5 16–18, взят весь размах"
+Savannah,20,22,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/savannah-cat,2026-12-23,выдача,«body length» без описания способа измерения
+Scottish Fold,14,16,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/scottish-fold-cat,2026-12-23,выдача,«body length» без описания способа измерения
+Scottish Fold,10,12,in,оба,неясно,,hepper,нет,https://articles.hepper.com/long-haired-cat-breeds/,2026-12-23,выдача,похоже на высоту: weenect даёт 10–12 как высоту
+Selkirk Rex,12,15,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/selkirk-rex-cat,2026-12-23,выдача,«body length» без описания способа измерения
+Siamese,15,20,in,оба,без хвоста,прямо,range-15-20,да,https://www.catster.com/cat-breeds/balinese-vs-siamese-cat/,2026-12-23,выдача,
+Siamese,15,20,in,оба,без хвоста,прямо,range-15-20,да,https://a-z-animals.com/blog/balinese-vs-siamese-cat/,2026-12-23,выдача,
+Siamese,13,18,in,оба,без хвоста,прямо,range-13-18,да,https://www.catster.com/cat-breeds/tonkinese-vs-siamese-cat/,2026-12-23,выдача,другая страница того же сайта
+Siamese,11.5,14,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/siamese-cat,2026-12-23,выдача,«body length» без описания способа измерения
+Siamese,,14,in,оба,неясно,,a-z,нет,https://a-z-animals.com/animals/siamese/,2026-12-23,выдача,только «до»; противоречит другой странице того же сайта
+Siberian,17,25,in,оба,без хвоста,прямо,range-17-25,да,https://www.petful.com/cat-breeds/siberian-cat-size/,2026-12-23,выдача,"самки 17–23, самцы «до 25»"
+Siberian,17,25,in,оба,без хвоста,прямо,range-17-25,да,https://purebredkitties.com/blogs/siberian-cat/how-big-do-siberian-cats-get,2026-12-23,выдача,
+Siberian,15,18,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/siberian-cat,2026-12-23,выдача,«body length» без описания способа измерения
+Siberian,17,25,in,оба,неясно,,range-17-25,да,https://www.catster.com/lifestyle/siberian-cat-size-compared/,2026-12-23,выдача,«от носа до хвоста»
+Singapura,9,12,in,оба,без хвоста,прямо,petful,да,https://www.petful.com/cat-breeds/singapura-cat-size/,2026-12-23,выдача,
+Singapura,9,12,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/singapura-cat,2026-12-23,выдача,«body length» без описания способа измерения
+Snowshoe,16,18,in,оба,без хвоста,прямо,catster,да,https://www.catster.com/cat-health-care/snowshoe-cat-weight-size-growth-chart/,2026-12-23,выдача,возраст 18–24 месяца
+Sokoke,,,,,,,,нет,,2026-12-23,выдача,"поиск длины не дал (найдены только высота, вес или описание)"
+Somali,11,14,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/somali-cat,2026-12-23,выдача,«body length» без описания способа измерения
+Sphynx,13,15,in,оба,без хвоста,прямо,hometosight,да,https://hometosight.com/?p=27099,2026-12-23,выдача,
+Sphynx,20,24,in,оба,без хвоста,прямо,purebredkitties,да,https://purebredkitties.com/blogs/sphynx-cat/real-sphynx-cat-size,2026-12-23,выдача,"резко расходится с другими; оставлено, причин исключить по правилам нет"
+Sphynx,13,15,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/sphynx-cat,2026-12-23,выдача,«body length» без описания способа измерения
+Sphynx,25,25,in,самцы,неясно,,a-z-facts,нет,https://a-z-animals.com/animals/sphynx/,2026-12-23,выдача,"нет ясности, что измерено: на других страницах того же сайта числа в разы расходятся, у части пород самки длиннее самцов"
+Sphynx,30,30,in,самки,неясно,,a-z-facts,нет,https://a-z-animals.com/animals/sphynx/,2026-12-23,выдача,"нет ясности, что измерено: на других страницах того же сайта числа в разы расходятся, у части пород самки длиннее самцов"
+Thai,11,14,in,оба,неясно,,animalpath,да,https://animalpath.org/thai-cat-vs-siamese/,2026-12-23,выдача,
+Tonkinese,12,15,in,оба,без хвоста,прямо,range-12-15,да,https://animalpath.org/tonkinese-vs-siamese/,2026-12-23,выдача,
+Tonkinese,12,15,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/tonkinese-cat,2026-12-23,выдача,«body length» без описания способа измерения
+Tonkinese,12,15,in,оба,неясно,,range-12-15,да,https://www.catster.com/cat-breeds/tonkinese-vs-siamese-cat/,2026-12-23,выдача,
+Toybob,,,,,,,,нет,,2026-12-23,выдача,"поиск длины не дал (найдены только высота, вес или описание)"
+Toyger,20,24,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/toyger-cat,2026-12-23,выдача,«body length» без описания способа измерения
+Turkish Angora,14,16,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/turkish-angora-cat,2026-12-23,выдача,«body length» без описания способа измерения
+Turkish Angora,27.2,27.2,cm,самцы,неясно,,ankara,да,https://dspace.ankara.edu.tr/xmlui/handle/20.500.12575/34592,2026-12-23,выдача,"измерены кошки зоопарка Анкары; способ в выдаче не описан, для меры от носа значение неправдоподобно мало"
+Turkish Angora,24.5,24.5,cm,самки,неясно,,ankara,да,https://dspace.ankara.edu.tr/xmlui/handle/20.500.12575/34592,2026-12-23,выдача,то же
+Turkish Van,14,17,in,оба,неясно,,dimensions,да,https://www.dimensions.com/element/turkish-van-cat,2026-12-23,выдача,«body length» без описания способа измерения
+Turkish Van,36.68,36.68,cm,оба,неясно,,yyu,да,https://gcris.yyu.edu.tr/entities/publication/bbe5faff-8137-4481-b0a7-a8cfc6b16c5c,2026-12-23,выдача,"измерены 37 взрослых кошек; способ в выдаче не описан, пол не разделён"
+Turkish Van,,36,in,оба,с хвостом,,litter-robot,нет,https://www.litter-robot.com/blog/turkish-van-cat/,2026-12-23,выдача,только «до»
