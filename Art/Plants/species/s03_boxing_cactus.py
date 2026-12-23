@@ -1,5 +1,6 @@
 """Boxing cactus: a sturdy bully in a red headband, gloves up."""
 from lib.face import Surface, eye, eyelid
+from lib.motion import TAU, Clip, common, pulse, track
 from lib.plant import Plant
 from lib.shapes import *
 
@@ -106,9 +107,9 @@ def make():
         plant.add(tail.bind((0, "head"), (0.4, f"tail_0{i + 1}")))
 
     # Face.
-    spot = vec(17.5, 9.4, 58.5)
-    size = vec(7.2, 8.6, 10)
-    plant.eye_bones(spot, 9)
+    spot = vec(15.6, 9.4, 58.5)
+    size = vec(9.4, 8.6, 9.6)
+    plant.eye_bones(spot, 9, close=88, tilt=20)
     lids = []
     for side, flip in (("l", 1), ("r", -1)):
         c = spot * [1, flip, 1]
@@ -119,11 +120,12 @@ def make():
     brow = Surface(body, *lids).patch(lambda k: (2.2 + 17 * k, 65.2 + 8.6 * k - 2.6 * k * k), lambda k: 2.7 * float(round_ends(0.2, 0.45)(k)) + 0.05, lift=0.6, rings=9, height=1.6, even=6)
     plant.add_pair(brow.paint("#0b3d30").bind("head"))
     # A lopsided grin: the left corner climbs, one tooth sticks out.
+    # It bends together with the skin under it, so it is bound the same way.
     smile = lambda k, up: (-8.5 + 18 * k, 41.5 + up + 7.5 * (k - 0.38) ** 2 * 2.2)
     mouth = skin.patch(lambda k: smile(k, -0.8), lambda k: 0.1 + 3.4 * float(np.sin(np.pi * k) ** 0.65), rings=14, lift=0.7, across=4, even=6)
-    plant.add(mouth.paint(lambda part: ramp(part.u, (-1, "#c8324a"), (-0.3, "#5a0c20"), (1, "#36060f"))).bind("head"))
+    plant.add(mouth.paint(lambda part: ramp(part.u, (-1, "#c8324a"), (-0.3, "#5a0c20"), (1, "#36060f"))).bind_height(*spine))
     teeth = skin.patch(lambda k: smile(0.08 + 0.84 * k, 1.0), lambda k: 0.1 + 1.3 * float(np.sin(np.pi * k) ** 0.45), rings=9, lift=1.3, even=6)
-    plant.add(teeth.paint("#fffaf0").bind("head"))
+    plant.add(teeth.paint("#fffaf0").bind_height(*spine))
 
     # Thorns sit on the ribs, the face stays clean.
     for rib in range(RIBS):
@@ -147,3 +149,64 @@ def make():
             plant.add(petal.paint(lambda part: ramp(part.t, (0, "#b81664"), (0.45, tint), (1, "#ffe0ec"))).bind("head"))
     plant.add(ball(crown + [0, 0, 3.2], (3, 3, 2.8), 8, 6).paint("#ffd24a").bind("head"))
     return plant
+
+
+def bounce(pose, t):
+    """Never stands still: light hops from foot to foot, the gloves circle."""
+    beat = 2 * TAU * t / 2.0
+    pose.move("body_01", z=1.6 * (1 - np.cos(beat)) / 2)
+    pose.turn("body_01", roll=2.5 * np.sin(beat / 2), yaw=3 * np.sin(beat / 2 - 0.6))
+    pose.move("arm_l_02", x=1.6 * np.sin(beat), z=2.2 * np.cos(beat))
+    pose.move("arm_r_02", x=1.6 * np.sin(beat + 2.4), z=2.2 * np.cos(beat + 2.4))
+
+
+def punch(pose, t):
+    """Winds up and throws a straight right with the whole body behind it, the left glove guards the chin."""
+    turn = track((0, 0), (0.17, -30), (0.30, 40), (0.40, 37), (0.68, -5), (0.9, 0))(t)
+    reach = track((0, 0), (0.17, -0.35), (0.30, 1), (0.40, 0.95), (0.66, 0), (0.9, 0))(t)
+    pose.turn("body_01", yaw=turn * 0.62, pitch=track((0, 0), (0.17, -9), (0.30, 13), (0.42, 11), (0.9, 0))(t))
+    pose.move("body_01", x=track((0, 0), (0.17, -5), (0.30, 12), (0.42, 11), (0.9, 0))(t))
+    pose.move("body_02", z=track((0, 0), (0.17, -3.5), (0.30, 2), (0.9, 0))(t))
+    pose.turn("body_02", yaw=turn * 0.3, pitch=5 * reach)
+    # The eyes stay on the enemy.
+    pose.turn("head", yaw=-turn * 0.6, pitch=-9 * max(reach, 0))
+    pose.turn("arm_r_01", yaw=48 * reach, roll=-20 * max(reach, 0))
+    pose.turn("arm_r_02", yaw=-78 * max(reach, 0) + 20 * min(reach, 0))
+    pose.move("arm_r_02", x=9 * max(reach, 0), y=5 * max(reach, 0))
+    pose.turn("arm_l_01", yaw=-16 * max(reach, 0), roll=8 * max(reach, 0))
+    pose.turn("arm_l_02", yaw=-22 * max(reach, 0))
+    pose.move("foot_r", x=-5 * max(reach, 0))
+    pose.move("foot_l", x=6 * max(reach, 0))
+    pose.lids(track((0, 0), (0.17, 0.25), (0.30, -0.1), (0.9, 0))(t))
+    for i in (1, 2):
+        swing = track((0, 0), (0.2, -18), (0.34 + 0.04 * i, 42), (0.62, -12), (0.9, 0))(t)
+        pose.turn(f"tail_0{i}", yaw=swing * 0.7, pitch=-abs(swing) * 0.5)
+
+
+def knockout(pose, t):
+    """Sways, then drops flat on his back, gloves apart."""
+    fall = track((0, 0), (0.18, -8), (0.42, 9), (0.80, -84), (0.90, -78), (1.0, -84), (1.2, -83))(t)
+    pose.turn("body_01", pitch=fall, roll=track((0, 0), (0.25, 7), (0.5, -4), (0.8, 0), (1.2, 0))(t))
+    pose.move("body_01", x=track((0, 0), (0.42, 3), (0.8, 30), (1.2, 30))(t))
+    down = track((0, 0), (0.45, 0), (0.85, 1), (1.2, 1))(t)
+    pose.turn("head", roll=track((0, 0), (0.3, -10), (0.6, 8), (1.2, 6))(t), pitch=4 * down)
+    pose.lids(track((0, 0), (0.15, 0.8), (0.35, 0.35), (0.75, 1), (1.2, 1))(t))
+    for side, sign in (("l", 1), ("r", -1)):
+        pose.turn(f"arm_{side}_01", yaw=30 * sign * down, roll=30 * sign * track((0, 0), (0.6, 0.8), (0.9, 0.1), (1.2, 0.2))(t))
+        pose.turn(f"arm_{side}_02", yaw=38 * sign * down)
+        pose.turn(f"foot_{side}", pitch=-18 * down, yaw=16 * sign * down)
+    pose.turn("tail_01", pitch=60 * down)
+    pose.turn("tail_02", pitch=60 * down)
+
+
+def drop_guard(pose, t):
+    """Asleep on his feet: the gloves hang, but do not touch the floor."""
+    pose.turn("head", pitch=-9)
+    pose.turn("arm_l_02", pitch=14)
+    pose.turn("arm_r_02", pitch=4)
+
+
+def clips():
+    usual = common()
+    return {"idle": usual["idle"].plus(bounce), "attack": Clip(0.9, punch, hit=0.3), "death": Clip(1.2, knockout, settle=True),
+            "sleep": usual["sleep"].plus(drop_guard)}

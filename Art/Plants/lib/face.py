@@ -63,18 +63,21 @@ def eye(center, size, side, iris="#8a4a12", iris_low=None, pupil="#0c0710", whit
     return parts
 
 
-def eyelid(center, size, side, color, edge=30, roll=0, lower=False, grow=1.1, around=14, rings=6, rim=None, bone=None):
+def eyelid(center, size, side, color, edge=30, roll=0, lower=False, grow=1.1, around=14, rings=6, rim=None, bone=None, back=200):
     """Shell over the eyeball. `edge` is the height of its rim over the horizon in degrees, `roll` tilts the rim:
     positive lowers the inner corner (angry), negative the outer one (gentle). The upper lid closes by turning
-    the bone lid_<side> about its side axis."""
+    the bone lid_<side> about its side axis, so `size` must be equal along X and Z. `back` is where the shell ends behind:
+    more than 180 for bulging eyes that are seen from behind while closed."""
+    if abs(size[0] - size[2]) > 0.05 * size[2]:
+        raise ValueError("An eye must be round seen from its side (size X = size Z), or its lid will not close")
     sign = 1 if side == "l" else -1
-    phi = np.radians(np.concatenate([[edge, edge], np.linspace(edge, 180, rings)[1:]]))
+    phi = np.radians(np.concatenate([[edge, edge], np.linspace(edge, back, rings)[1:]]))
     radius = np.concatenate([[0.97, grow], np.full(rings - 1, grow)])
     theta = np.linspace(0, np.pi, around + 1)
     out = np.stack([np.cos(phi)[:, None] * np.sin(theta), np.repeat(np.cos(theta)[None], len(phi), axis=0),
                     np.sin(phi)[:, None] * np.sin(theta)], axis=-1)
-    # The corners of the lid sink into the eyeball.
-    out = out * (0.97 + (radius[:, None] - 0.97) * np.sin(theta) ** 0.6)[..., None]
+    # The corners of the lid lie on the eyeball.
+    out = out * (1.005 + (radius[:, None] - 1.005) * np.sin(theta) ** 0.6)[..., None]
     if lower:
         out = out * [1, 1, -1]
     part = loft(out, t=np.concatenate([[0, 0.08], np.linspace(0.08, 1, rings)[1:]]), closed=False, origin=(0, 0, 0))
@@ -99,6 +102,14 @@ class Surface:
     def hit(self, origin, way):
         place, normal, _, _ = self.tree.ray_cast(tuple(origin), tuple(way))
         return (None, None) if place is None else (np.array(place), np.array(normal))
+
+    def tuck(self, part, way=UP, margin=1.0):
+        """Pulls out the points of a part that went through this surface against `way`, as eyes through the palate."""
+        for i, p in enumerate(part.p):
+            place, _ = self.hit(p - np.asarray(way) * 200, way)
+            if place is not None:
+                part.p[i] = p + np.asarray(way) * max(0.0, float((place - p) @ way) + margin)
+        return part
 
     def patch(self, path, width, lift=0.35, across=2, rings=10, way=FORWARD, height=0.0, even=0, **more):
         """Strip laid on the surface as seen from `way`. `path(t)` gives (side, up) in the picture plane,

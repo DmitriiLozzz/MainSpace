@@ -10,6 +10,10 @@ MAX_MATERIALS = 1
 MAX_BONES = 24
 MAX_INFLUENCES = 4
 PICTURES = ("close", "sheet", "battle")
+CLIPS = ("idle", "walk", "attack", "hit", "sleep", "death")
+LOOPS = ("idle", "walk", "sleep")
+CLIP_SECONDS = (0.3, 4.0)
+FPS = 30
 
 # Every plant has these, so shared animations fit all of them. Value: the usual parent.
 CORE_BONES = {
@@ -32,7 +36,21 @@ def text_sum(*paths):
 
 def library_sum(folder):
     """Sum of the library files that shape a model."""
-    return text_sum(*(folder / "lib" / f"{n}.py" for n in ("shapes", "face", "plant", "export")))
+    return text_sum(*(folder / "lib" / f"{n}.py" for n in ("shapes", "face", "plant", "motion", "export")))
+
+
+def model_file(asset):
+    return f"SK_{asset}.fbx"
+
+
+def clip_file(asset, clip):
+    return f"anim/A_{asset}_{clip.capitalize()}.fbx"
+
+
+def expected_files(asset):
+    """Every file of a built plant except info.json, relative to its folder."""
+    return ([model_file(asset)] + [f"{p}.png" for p in PICTURES]
+            + [clip_file(asset, c) for c in CLIPS] + [f"anim/{c}.png" for c in CLIPS])
 
 
 def triangle_limit(file_name):

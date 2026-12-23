@@ -31,13 +31,52 @@
   ],
   "unweighted": 0,
   "influences": 2,
-  "library": "70bb87568f17d2362f32465e7ff022c22bab11b0c725ec47f4a9addc2440f84d",
+  "clips": {
+    "idle": {
+      "seconds": 2.0,
+      "loop": true
+    },
+    "walk": {
+      "seconds": 0.6,
+      "loop": true
+    },
+    "attack": {
+      "seconds": 0.9,
+      "loop": false,
+      "hit_time": 0.3
+    },
+    "hit": {
+      "seconds": 0.5,
+      "loop": false
+    },
+    "sleep": {
+      "seconds": 3.0,
+      "loop": true
+    },
+    "death": {
+      "seconds": 1.2,
+      "loop": false
+    }
+  },
   "draft": [],
-  "source": "ab6442e66601f95318d934859fa3d1de6d67ffbc3b2f2490cec04237c0d4b4b4",
+  "library": "de1a3053fe36bb4cbb3a1416edb4870e06e4e999e73842734753de4ab10e27eb",
+  "source": "e1542765036e3ae5bef7de322d71f741d146766f045c600fc83c17c8713e18e7",
   "files": {
-    "SK_BoxingCactus.fbx": "4e2522b6f3dafe97833998dbfc069b329d9d5c074c7f5f19731620394379a21d",
-    "close.png": "8307085697f12ba6c80c5f5b33d653c0549b9d88085476f6a167773cb7ffdea7",
-    "sheet.png": "048355d006e393fcb27cc478c0466b3993dbb2176322766b9c27e7a29a126020",
-    "battle.png": "9a94291023598a2926d29c547b7c5db4dd30ba542ec94b427f75fe8dc4e35a61"
+    "SK_BoxingCactus.fbx": "2e42a17e0b5a0cf65063dd2c3183d1c4f2f0e78484a3ebe8aa41e266ed40187b",
+    "close.png": "56ffe5a26f481554429e079a3eda86f484e8b5bd5a6a38ad012f212f364682d8",
+    "sheet.png": "ab51f6aedff0e12287479446ddec4c9d3edabd37a16cd7cedd3f8b4920a500c9",
+    "battle.png": "63e0117c8f2f2b2428e4d60473b3adc993b7a188c1db9e42761e95e36e86cc58",
+    "anim/A_BoxingCactus_Idle.fbx": "ab755e7300921dcf87e3b3ccbba5ff669233d946250c10823953060054cce06b",
+    "anim/A_BoxingCactus_Walk.fbx": "e6f9c1c43cc2b033f3d7d336b1c91fdd53c8418a6c652b259a6132e87e702cdf",
+    "anim/A_BoxingCactus_Attack.fbx": "edb6c16fcf8c392c91d2b0806bf856b42f5b4c56633d6eb8697d9e55eb1942a0",
+    "anim/A_BoxingCactus_Hit.fbx": "1a38d7968833c2875ab3bc75b292abd9e65b881ed10d8b8f1176070a8c436044",
+    "anim/A_BoxingCactus_Sleep.fbx": "91e59720960461a49aa0e6da48254921bbe6210226dac6cc4ca2bb1c324fb48a",
+    "anim/A_BoxingCactus_Death.fbx": "ca0d271c7953489066e77178fa411bb2ae98468820cb1aa06e553b0d9b776726",
+    "anim/idle.png": "ff6d582ae17133b935a45846b96f5eee41835d3ca6ac5412b2b06bc4e9796201",
+    "anim/walk.png": "02e66acafd0afd842816555d2a4a970deb0579bdb856e955bdea95411370f714",
+    "anim/attack.png": "1f37f774c6ed7425f2568fd530a78cc339d0d5a1b1f768a8f273b84fbabd4366",
+    "anim/hit.png": "ff88bea2f4b63459f1359053d009e46adafb7cb1bd6d29cf9a13b4e40845a854",
+    "anim/sleep.png": "0439eddda04223f3a876d41a3748b9888c5b6d8f7560814b79db7e6b0fa2c758",
+    "anim/death.png": "3013984c6b692f8f38e1956389a607e72af62dd61e8341f1fb2e2170ef3c944a"
   }
 }

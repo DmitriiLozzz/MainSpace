@@ -1,10 +1,10 @@
 """Builds plants. Run by Python with the bpy module:
 
-    python Art/Plants/build.py s01_moon_poppy        one plant: FBX, info.json, pictures
+    python Art/Plants/build.py s01_moon_poppy        one plant: model, clips, info.json, pictures
     python Art/Plants/build.py --all                 every file of species/
     python Art/Plants/build.py --overview            common pictures of the reference plants
 
-Options: --draft quick rough pictures, --no-render only the FBX, --blend also a .blend to look at, --out another folder.
+Options: --draft quick rough pictures, --no-render only the FBX files, --only close,attack some pictures, --gif films, --blend also a .blend to look at, --out another folder.
 """
 import argparse
 import hashlib
@@ -17,7 +17,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from lib.rules import PICTURES, library_sum, text_sum, triangle_limit
+from lib.rules import (CLIPS, FPS, PICTURES, clip_file, expected_files, library_sum, model_file, text_sum,
+                       triangle_limit)
 
 REFERENCE = ("s01_moon_poppy", "s03_boxing_cactus", "s09_predatory_tulip")
 
@@ -39,42 +40,77 @@ def new_scene():
 
 
 def make(name):
-    plant = importlib.import_module(f"species.{name}").make()
+    species = importlib.import_module(f"species.{name}")
+    plant = species.make()
     rig, body = plant.build()
     return plant, rig, body
+
+
+def make_actor(name):
+    from lib import motion
+    plant, rig, body = make(name)
+    return plant, motion.Actor(plant, rig, body), motion.clips_of(sys.modules[f"species.{name}"])
 
 
 def build(name, out, args):
     from lib import export, render
     new_scene()
-    plant, rig, body = make(name)
+    plant, actor, clips = make_actor(name)
+    rig, body = actor.rig, actor.body
     if plant.triangles() > triangle_limit(name):
         sys.exit(f"{name}: {plant.triangles()} triangles, the limit is {triangle_limit(name)}")
     folder = out / name
-    folder.mkdir(parents=True, exist_ok=True)
-    fbx = folder / f"SK_{plant.name}.fbx"
-    export.write_fbx(rig, body, fbx)
+    (folder / "anim").mkdir(parents=True, exist_ok=True)
+    export.write_fbx(rig, body, folder / model_file(plant.name))
     info = export.describe(plant, rig, body)
+    info["clips"] = {}
+    for key, clip in clips.items():
+        export.write_clip(actor, clip, folder / clip_file(plant.name, key))
+        info["clips"][key] = {"seconds": round(clip.frames / FPS, 3), "loop": clip.loop}
+        if clip.hit is not None:
+            info["clips"][key]["hit_time"] = clip.hit
     if args.blend:
         import bpy
         bpy.ops.wm.save_as_mainfile(filepath=str(folder / f"{plant.name}.blend"))
-    if not args.no_render:
-        for picture in (args.only or ",".join(PICTURES)).split(","):
-            path = folder / f"{picture}.png"
-            if picture == "battle":
-                render.battle([body], path, args.draft)
-            else:
-                getattr(render, picture)(body, path, args.draft)
-    files = [fbx] + [folder / f"{p}.png" for p in PICTURES]
-    info["library"] = library_sum(HERE)
+    pictures = [] if args.no_render else (args.only.split(",") if args.only else [*PICTURES, *CLIPS])
+    for picture in pictures:
+        if picture in clips:
+            render.storyboard(actor, clips[picture], folder / "anim" / f"{picture}.png", args.draft)
+        elif picture == "battle":
+            render.battle([body], folder / "battle.png", args.draft)
+        else:
+            getattr(render, picture)(body, folder / f"{picture}.png", args.draft)
     record = folder / "info.json"
     old = json.loads(record.read_text(encoding="utf-8")).get("draft", []) if record.exists() else []
-    made = [] if args.no_render else (args.only or ",".join(PICTURES)).split(",")
-    info["draft"] = sorted((set(old) - set(made)) | (set(made) if args.draft else set()))
+    info["draft"] = sorted((set(old) - set(pictures)) | (set(pictures) if args.draft else set()))
+    info["library"] = library_sum(HERE)
     info["source"] = text_sum(HERE / "species" / f"{name}.py")
-    info["files"] = {f.name: file_sum(f) for f in files if f.exists()}
+    info["files"] = {f: file_sum(folder / f) for f in expected_files(plant.name) if (folder / f).exists()}
     record.write_text(json.dumps(info, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
-    print(f"{name}: {info['triangles']} triangles, {len(info['bones'])} bones, height {info['height']}")
+    print(f"{name}: {info['triangles']} triangles, {len(info['bones'])} bones, height {info['height']}, {len(clips)} clips")
+
+
+def gifs(name, out, args):
+    """Moving pictures of the calm and the attack, to show the plant to people."""
+    import tempfile
+    from PIL import Image
+    from lib import render
+    new_scene()
+    _, actor, clips = make_actor(name)
+    out.mkdir(parents=True, exist_ok=True)
+    for key in ("idle", "attack"):
+        with tempfile.TemporaryDirectory() as folder:
+            frames = [Image.open(p).convert("RGB") for p in render.film(actor, clips[key], Path(folder))]
+            if key == "attack":
+                # A breath between two blows.
+                frames += [frames[0]] * 6
+            # One palette for the whole film, or the background flickers.
+            strip = Image.new("RGB", (frames[0].width, frames[0].height * len(frames)))
+            for i, frame in enumerate(frames):
+                strip.paste(frame, (0, i * frame.height))
+            palette = strip.quantize(256)
+            frames = [f.quantize(palette=palette, dither=Image.Dither.FLOYDSTEINBERG) for f in frames]
+            frames[0].save(out / f"{name}_{key}.gif", save_all=True, append_images=frames[1:], duration=70, loop=0, optimize=False)
 
 
 def overview(out, args):
@@ -93,7 +129,8 @@ def main():
     parser.add_argument("--overview", action="store_true")
     parser.add_argument("--draft", action="store_true")
     parser.add_argument("--no-render", action="store_true")
-    parser.add_argument("--only", help="pictures to make: close,sheet,battle")
+    parser.add_argument("--only", help="pictures to make: close, sheet, battle or clips, with commas: close,attack")
+    parser.add_argument("--gif", action="store_true", help="only the moving pictures for overview/, needs pip install pillow")
     parser.add_argument("--blend", action="store_true")
     parser.add_argument("--out", type=Path, default=HERE / "out")
     args = parser.parse_args()
@@ -101,8 +138,9 @@ def main():
     wrong = set(names) - set(species_names())
     if wrong or not (names or args.overview):
         parser.error(f"unknown {sorted(wrong)}" if wrong else "name a plant, or use --all or --overview")
+    shown = HERE / "overview" if args.out == HERE / "out" else args.out
     if len(names) == 1:
-        build(names[0], args.out, args)
+        (gifs if args.gif else build)(names[0], shown if args.gif else args.out, args)
     elif names:
         # Blender keeps one scene for a process, so plants go to processes of their own and share the cores.
         cores = os.cpu_count() or 1
@@ -120,7 +158,7 @@ def main():
         if failed:
             sys.exit(f"Failed: {', '.join(failed)}")
     if args.overview:
-        overview(HERE / "overview" if args.out == HERE / "out" else args.out, args)
+        overview(shown, args)
 
 
 if __name__ == "__main__":

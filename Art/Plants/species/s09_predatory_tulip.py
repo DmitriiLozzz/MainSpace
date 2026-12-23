@@ -1,5 +1,6 @@
 """Predatory tulip: a hungry schemer, a bud that opens into a toothy maw on a snake-like stem."""
 from lib.face import Surface, eye, eyelid
+from lib.motion import TAU, Clip, common, pulse, track
 from lib.plant import Plant
 from lib.shapes import *
 
@@ -84,6 +85,7 @@ def make():
     upper, lower = jaw(1, 25, 4), jaw(-1, -17, 3)
     plant.bone("jaw_upper", HINGE, rotate(HINGE + [LENGTH, 0, 0], LEFT, -25, HINGE), "head")
     plant.bone("jaw_lower", HINGE, rotate(HINGE + [LENGTH, 0, 0], LEFT, 17, HINGE), "head")
+    palate = Surface(upper)
     plant.add(upper.bind("jaw_upper"), lower.bind("jaw_lower"))
     throat = ball(HINGE + [3, 0, 0], (12, 17.5, 15), 14, 9, pole=LEFT).paint(lambda p: mix(WINE, MAW_DEEP, smooth(-14, -8, p.p[:, 0])))
     plant.add(throat.bind("head"))
@@ -114,11 +116,48 @@ def make():
         plant.add(petal.bind((0, "head"), (0.3, name)))
 
     # Eyes sit on the upper jaw and move with it.
-    spot, size = vec(4.5, 10.4, 93), vec(7, 7.6, 8.2)
-    plant.eye_bones(spot, 8, "jaw_upper")
+    spot, size = vec(4.5, 10.4, 94), vec(7.9, 7.7, 7.9)
+    plant.eye_bones(spot, 8, "jaw_upper", close=90, tilt=22)
     for side, flip in (("l", 1), ("r", -1)):
         c = spot * [1, flip, 1]
-        plant.add(eye(c, size, side, iris="#7fae12", iris_low="#f6f05a", look=(-flip * 4, -4), iris_angle=50, pupil_angle=36, slit=0.42, glow=0.15))
-        plant.add(eyelid(c, size, side, lambda p: ramp(p.t, (0, SCARLET), (1, "#8d0a30")), edge=32, roll=22, rim=WINE))
-        plant.add(eyelid(c, size, side, "#a80c32", edge=48, roll=4, lower=True, rim=WINE, bone="jaw_upper"))
+        plant.add(palate.tuck(p) for p in eye(c, size, side, iris="#7fae12", iris_low="#f6f05a", look=(-flip * 4, -4), iris_angle=50, pupil_angle=36, slit=0.42, glow=0.15))
+        plant.add(eyelid(c, size, side, lambda p: ramp(p.t, (0, SCARLET), (1, "#8d0a30")), edge=32, roll=22, rim=WINE, back=235, rings=8))
+        plant.add(palate.tuck(eyelid(c, size, side, "#a80c32", edge=48, roll=4, lower=True, rim=WINE, bone="jaw_upper", grow=1.07, back=222)))
     return plant
+
+
+def snake(pose, t):
+    """Sways like a cobra, licks its lips: the maw slowly closes and opens again."""
+    beat = TAU * t / 2.0
+    pose.turn("body_01", roll=3 * np.sin(beat))
+    pose.turn("body_02", roll=-5 * np.sin(beat - 0.5), yaw=6 * np.sin(beat - 0.9))
+    pose.turn("head", roll=4 * np.sin(beat - 1.2), yaw=-7 * np.sin(beat - 1.4))
+    chew = (1 - np.cos(beat)) / 2
+    pose.turn("jaw_upper", pitch=13 * chew)
+    pose.turn("jaw_lower", pitch=-7 * chew)
+
+
+def bite(pose, t):
+    """Draws the head back with the maw wide open, darts forward and snaps it shut."""
+    dart = track((0, 0), (0.18, -1), (0.30, 1), (0.44, 0.92), (0.72, -0.12), (0.9, 0))(t)
+    back, ahead = max(-dart, 0), max(dart, 0)
+    pose.turn("body_01", pitch=17 * ahead - 7 * back)
+    pose.turn("body_02", pitch=40 * ahead - 26 * back)
+    pose.move("body_02", x=5 * ahead - 2 * back, z=-3 * back)
+    pose.turn("head", pitch=-44 * ahead + 20 * back)
+    pose.move("head", x=7 * ahead)
+    # Shuts exactly at the moment of the hit, then tugs.
+    shut = track((0, 0), (0.18, -0.55), (0.25, -0.5), (0.30, 1), (0.50, 1), (0.70, 0.1), (0.9, 0))(t)
+    pose.turn("jaw_upper", pitch=22 * shut)
+    pose.turn("jaw_lower", pitch=-15 * shut)
+    pose.turn("head", yaw=track((0, 0), (0.31, 0), (0.37, 9), (0.43, -9), (0.49, 5), (0.6, 0), (0.9, 0))(t))
+    pose.arms(forward=42 * ahead - 22 * back, lift=16 * back - 6 * ahead)
+    pose.arms(forward=22 * ahead, joint="02")
+    pose.lids(0.3 * back + 0.22 * ahead)
+    for i in range(1, 6):
+        pose.fold(f"petal_0{i}", track((0, 0), (0.18, 14), (0.31, -24), (0.55, 6), (0.9, 0))(t))
+
+
+def clips():
+    usual = common()
+    return {"idle": usual["idle"].plus(snake), "attack": Clip(0.9, bite, hit=0.3)}
