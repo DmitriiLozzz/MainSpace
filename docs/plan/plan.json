@@ -14,7 +14,7 @@
     "branch": "task/b4dd-tech",
     "local": false,
     "session": "session_01KiiAr6eXiFLnEC6Ji5MgN4",
-    "merged": "277d3a1dce20aaa3d66549a217a6e89aecc6dd6a"
+    "merged": "b26ef09ec394122fb35a73225edccbb9b705a431"
   },
   "advisor": {
     "id": "advisor",
@@ -42,15 +42,16 @@
             "PNG и GIF хранятся в git обычными файлами, не ссылками LFS",
             "python3 art/horse/check.py проходит и проверяет число, размер, прозрачность кадров, спрайт-лист и зацикленность GIF"
           ],
-          "state": "planning",
-          "returns": 0,
+          "state": "work",
+          "returns": 1,
           "note": "",
           "checked": "",
           "reviewers": [],
           "need": false,
           "hired": "hard",
           "branch": "task/eaa8-1-1",
-          "session": "session_01KiiAr7o3xMar73Ak5n2T4P"
+          "session": "session_01KiiAr7o3xMar73Ak5n2T4P",
+          "plan_ok": true
         }
       ]
     }
@@ -58,9 +59,14 @@
   "finished": "",
   "opened": [
     "session_01KiiAr6eXiFLnEC6Ji5MgN4",
-    "session_01KiiAr7o3xMar73Ak5n2T4P"
+    "session_01KiiAr7o3xMar73Ak5n2T4P",
+    "session_01KiiAr4dNTNiZH54gzjtgqi",
+    "session_01KiiAr5urBQrvxoBRszjsqt"
   ],
   "final": "",
   "final_session": "",
-  "recheck": ""
+  "recheck": "",
+  "archived": [
+    "session_01KiiAr4dNTNiZH54gzjtgqi"
+  ]
 }
