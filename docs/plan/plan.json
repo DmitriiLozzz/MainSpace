@@ -14,13 +14,19 @@
   },
   "advisor": {
     "id": "advisor",
-    "state": "new",
-    "first": true
+    "state": "work",
+    "first": true,
+    "branch": "task/3316-advisor",
+    "session": "session_01KiiAr5SbLhRgeT8Nj8qb43",
+    "rounds": 0
   },
   "title": {
     "name": "Жаба",
     "goal": "Жаба"
   },
   "stages": [],
-  "finished": ""
+  "finished": "",
+  "opened": [
+    "session_01KiiAr5SbLhRgeT8Nj8qb43"
+  ]
 }
