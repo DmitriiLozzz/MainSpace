@@ -1,5 +1,5 @@
 {
-  "goal": "Мороженое",
+  "goal": "Объект «Мороженое» из простых фигур, который можно поставить на сцену в Unreal 5.7.",
   "base": "claude/gallant-planck-elxlsz",
   "conductor": true,
   "parallel": 3,
@@ -14,15 +14,21 @@
   },
   "advisor": {
     "id": "advisor",
-    "state": "work",
+    "state": "ready",
     "first": true,
     "branch": "task/f963-advisor",
     "session": "session_01KiiAr4cAHYYqKJRiV6DNXU",
-    "rounds": 0
+    "rounds": 1,
+    "merged": "629b42f357ab81dd814f4a30c34189d884c9d0ce",
+    "need": false
   },
   "stages": [],
   "finished": "",
   "opened": [
     "session_01KiiAr4cAHYYqKJRiV6DNXU"
-  ]
+  ],
+  "asked": "Мороженое",
+  "final": "",
+  "final_session": "",
+  "recheck": ""
 }
