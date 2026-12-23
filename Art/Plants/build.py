@@ -17,7 +17,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from lib.rules import PICTURES, triangle_limit
+from lib.rules import PICTURES, library_sum, text_sum, triangle_limit
 
 REFERENCE = ("s01_moon_poppy", "s03_boxing_cactus", "s09_predatory_tulip")
 
@@ -28,11 +28,6 @@ def species_names():
 
 def file_sum(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def text_sum(path):
-    # Git may change line endings on Windows.
-    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
 
 
 def new_scene():
@@ -71,9 +66,14 @@ def build(name, out, args):
             else:
                 getattr(render, picture)(body, path, args.draft)
     files = [fbx] + [folder / f"{p}.png" for p in PICTURES]
+    info["library"] = library_sum(HERE)
+    record = folder / "info.json"
+    old = json.loads(record.read_text(encoding="utf-8")).get("draft", []) if record.exists() else []
+    made = [] if args.no_render else (args.only or ",".join(PICTURES)).split(",")
+    info["draft"] = sorted((set(old) - set(made)) | (set(made) if args.draft else set()))
     info["source"] = text_sum(HERE / "species" / f"{name}.py")
     info["files"] = {f.name: file_sum(f) for f in files if f.exists()}
-    (folder / "info.json").write_text(json.dumps(info, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    record.write_text(json.dumps(info, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     print(f"{name}: {info['triangles']} triangles, {len(info['bones'])} bones, height {info['height']}")
 
 

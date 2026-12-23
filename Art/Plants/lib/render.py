@@ -152,21 +152,23 @@ VIEWS = (0, 35, 90, 145, 180)
 
 
 def sheet(body, path, draft=False):
-    """Front, three-quarter, side, back three-quarter, back, and the mesh itself."""
+    """Upper row: front, three-quarter, side, back three-quarter, back, the mesh. Lower row: all around from above, as in a battle."""
     clear_stage([body, body.parent])
     body.hide_render = True
-    gap, count = 122, len(VIEWS) + 1
-    middle = (0, 0, 50)
-    studio(middle, 1.9)
-    backdrop(plain("Floor", (0.045, 0.035, 0.09)))
+    gap, drop, count = 122, 138, len(VIEWS) + 1
+    middle = (0, 0, 50 - drop / 2)
+    studio(middle, 2.1)
     stand = plain("Stand", (0.13, 0.10, 0.22))
     for i in range(count):
         place = Vector((0, (i - (count - 1) / 2) * gap, 0))
         disc(place - Vector((0, 0, 3)), 44, 6, stand)
         last = i == count - 1
         copy(body, place, 35 if last else VIEWS[i], wire=last)
+        above = copy(body, place, 0)
+        lean = Matrix.Rotation(math.radians(BATTLE_PITCH - 8), 4, "Y")
+        above.matrix_world = Matrix.Translation(place - Vector((0, 0, drop - 45))) @ lean @ Matrix.Translation((0, 0, -50)) @ Matrix.Rotation(math.radians(i * 60), 4, "Z")
     look(0, 8, middle, 3000, ortho=gap * count + 24)
-    shoot(path, 2760, 500, draft)
+    shoot(path, 2400, 900, draft)
     body.hide_render = False
 
 

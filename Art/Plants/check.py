@@ -146,8 +146,12 @@ def check_species(source):
     try:
         info = json.loads(path.read_text(encoding="utf-8"))
         asset, sums = info["name"], info["files"]
-        if hashlib.sha256(source.read_bytes().replace(b"\r\n", b"\n")).hexdigest() != info["source"]:
+        if rules.text_sum(source) != info["source"]:
             fail(name, f"the script has changed after the build: run build.py {name}")
+        if rules.library_sum(HERE) != info["library"]:
+            fail(name, "lib/ has changed after the build: run build.py --all")
+        if info["draft"]:
+            fail(name, f"rough pictures {', '.join(info['draft'])}: build again without --draft")
         if not rules.ASSET_NAME.match(asset):
             fail(name, f"asset name {asset} must be CamelCase in Latin letters")
         number = re.match(r"s(\d\d)", name)

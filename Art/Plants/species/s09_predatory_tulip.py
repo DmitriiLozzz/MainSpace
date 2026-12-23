@@ -58,12 +58,12 @@ def leaf_color(part):
 
 def make():
     plant = Plant("PredatoryTulip", "Хищный тюльпан", 9)
-    line = [(3, 0, 3), (-3, 0, 12), (-13, 0, 25), (-13, 0, 37), (-10, 0, 45), (-15, 0, 51), (-21, 0, 57)]
+    line = [(4, 0, 0), (-3, 0, 12), (-13, 0, 25), (-13, 0, 37), (-10, 0, 45), (-14, 0, 51), (-16, 0, 59)]
     plant.bone("body_01", (0, 0, 4), (-13, 0, 26))
     plant.bone("body_02", (-13, 0, 26), (-8, 0, 46))
     plant.bone("head", (-8, 0, 46), (-6, 0, 72))
     spine = ((0.1, "body_01"), (0.45, "body_02"), (0.8, "head"))
-    stem = tube(line, profile((0, 8), (0.12, 6.4), (0.4, 5.4), (0.75, 5), (0.9, 6), (1, 5)), 12, 16, ends=0.3)
+    stem = tube(line, profile((0, 8), (0.12, 6.4), (0.4, 5.4), (0.75, 5), (0.9, 6), (1, 5.5)), 12, 16, ends=0.3)
     stem.paint(lambda p: mix(ramp(p.t, (0, STEM_DARK), (0.3, STEM), (0.7, "#62ab41"), (1, "#3b7a36")), STEM_LIGHT, 0.6 * smooth(0.4, 1, np.cos(p.u)) * smooth(0.1, 0.4, p.t)))
     plant.add(stem.ground().bind(*spine))
     for i, yaw in enumerate(fan(5, 36)):

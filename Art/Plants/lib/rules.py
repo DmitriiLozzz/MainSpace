@@ -1,4 +1,5 @@
 """Numbers and names every plant obeys. Plain Python: both the build and check.py read them."""
+import hashlib
 import re
 
 HEIGHT = 100.0
@@ -19,6 +20,19 @@ CORE_BONES = {
 EXTRA_BONES = re.compile(r"^(jaw_upper|jaw_lower|(petal|leaf|tail)_\d\d|foot_[lr])$")
 SPECIES_FILE = re.compile(r"^(s\d\d|weed|boss)(_[a-z0-9]+)*$")
 ASSET_NAME = re.compile(r"^[A-Z][A-Za-z0-9]+$")
+
+
+def text_sum(*paths):
+    """SHA-256 of texts. Git may change line endings on Windows, so they do not count."""
+    total = hashlib.sha256()
+    for path in paths:
+        total.update(path.read_bytes().replace(b"\r\n", b"\n"))
+    return total.hexdigest()
+
+
+def library_sum(folder):
+    """Sum of the library files that shape a model."""
+    return text_sum(*(folder / "lib" / f"{n}.py" for n in ("shapes", "face", "plant", "export")))
 
 
 def triangle_limit(file_name):

@@ -2,7 +2,7 @@
 import numpy as np
 from mathutils.bvhtree import BVHTree
 
-from .shapes import FORWARD, LEFT, UP, Part, blend, loft, mix, rgb, rotate, unit, vec
+from .shapes import FORWARD, LEFT, UP, Part, blend, loft, mix, rgb, rotate, smooth, unit, vec
 
 
 def eye(center, size, side, iris="#8a4a12", iris_low=None, pupil="#0c0710", white="#fbf7ee", look=(0, 0),
@@ -68,7 +68,7 @@ def eyelid(center, size, side, color, edge=30, roll=0, lower=False, grow=1.1, ar
     positive lowers the inner corner (angry), negative the outer one (gentle). The upper lid closes by turning
     the bone lid_<side> about its side axis."""
     sign = 1 if side == "l" else -1
-    phi = np.radians(np.concatenate([[edge, edge], np.linspace(edge, 165, rings)[1:]]))
+    phi = np.radians(np.concatenate([[edge, edge], np.linspace(edge, 180, rings)[1:]]))
     radius = np.concatenate([[0.97, grow], np.full(rings - 1, grow)])
     theta = np.linspace(0, np.pi, around + 1)
     out = np.stack([np.cos(phi)[:, None] * np.sin(theta), np.repeat(np.cos(theta)[None], len(phi), axis=0),
@@ -78,7 +78,8 @@ def eyelid(center, size, side, color, edge=30, roll=0, lower=False, grow=1.1, ar
     if lower:
         out = out * [1, 1, -1]
     part = loft(out, t=np.concatenate([[0, 0.08], np.linspace(0.08, 1, rings)[1:]]), closed=False, origin=(0, 0, 0))
-    part.p = rotate(part.p, FORWARD, roll * sign * (-1 if lower else 1)) * size + center
+    # Only the rim tilts: behind, the upper and the lower lid meet evenly.
+    part.p = rotate(part.p, FORWARD, roll * sign * (-1 if lower else 1) * smooth(-1, 0, part.p[:, 0])) * size + center
     part.paint(color)
     if rim is not None:
         part.color[part.t <= 0.081, :3] = rgb(rim)

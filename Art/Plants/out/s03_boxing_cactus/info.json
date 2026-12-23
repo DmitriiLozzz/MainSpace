@@ -2,14 +2,14 @@
   "name": "BoxingCactus",
   "title": "Кактус-боксёр",
   "species": 3,
-  "triangles": 5928,
-  "vertices": 3426,
+  "triangles": 5856,
+  "vertices": 3356,
   "materials": 1,
   "height": 100.0,
   "bottom": 0.0,
   "size": [
     109.17,
-    101.28
+    101.46
   ],
   "bones": [
     "root",
@@ -31,11 +31,13 @@
   ],
   "unweighted": 0,
   "influences": 2,
-  "source": "2f0e8d140c5ced8a6d9e60b8ccd10074b05da6ffbc7c5a4b3f6391dbf7fb0058",
+  "library": "70bb87568f17d2362f32465e7ff022c22bab11b0c725ec47f4a9addc2440f84d",
+  "draft": [],
+  "source": "ab6442e66601f95318d934859fa3d1de6d67ffbc3b2f2490cec04237c0d4b4b4",
   "files": {
-    "SK_BoxingCactus.fbx": "cf20e6f83855567803b25db388b706c0856feefae82be785e66f677881d6a916",
-    "close.png": "ba0750f5165acb88ecdf893c3e815b15b7380757f5f5a316b124ee012afe319b",
-    "sheet.png": "d963fb50bf1a0f4139a6219278872624e12a7befd39198825cbd03d46d33b7a4",
-    "battle.png": "1319835e12f19e9a80377ade6649d937dea51f7178d1ea233bf43d7d686578b9"
+    "SK_BoxingCactus.fbx": "4e2522b6f3dafe97833998dbfc069b329d9d5c074c7f5f19731620394379a21d",
+    "close.png": "8307085697f12ba6c80c5f5b33d653c0549b9d88085476f6a167773cb7ffdea7",
+    "sheet.png": "048355d006e393fcb27cc478c0466b3993dbb2176322766b9c27e7a29a126020",
+    "battle.png": "9a94291023598a2926d29c547b7c5db4dd30ba542ec94b427f75fe8dc4e35a61"
   }
 }

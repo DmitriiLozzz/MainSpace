@@ -1,4 +1,5 @@
 """A plant in the making: parts, skeleton, baked shading and the final Blender objects."""
+import bmesh
 import bpy
 import numpy as np
 from mathutils.bvhtree import BVHTree
@@ -168,6 +169,11 @@ class Plant:
         body.select_set(True)
         bpy.ops.object.vertex_group_limit_total(group_select_mode="ALL", limit=MAX_INFLUENCES)
         bpy.ops.object.vertex_group_normalize_all(group_select_mode="ALL", lock_active=False)
+        clean = bmesh.new()
+        clean.from_mesh(mesh)
+        bmesh.ops.dissolve_degenerate(clean, dist=0.02, edges=clean.edges)
+        clean.to_mesh(mesh)
+        clean.free()
         body.parent = rig
         body.modifiers.new("Armature", "ARMATURE").object = rig
         mesh.materials.append(material())
@@ -199,4 +205,10 @@ def material():
     links.new(color.outputs["Color"], shader.inputs["Base Color"])
     links.new(color.outputs["Color"], shader.inputs["Emission Color"])
     links.new(color.outputs["Alpha"], shader.inputs["Emission Strength"])
+    # Unreal does not draw the back of a face, so holes must show in our pictures too.
+    side, clear, either = (nodes.new(f"ShaderNode{n}") for n in ("NewGeometry", "BsdfTransparent", "MixShader"))
+    links.new(side.outputs["Backfacing"], either.inputs[0])
+    links.new(shader.outputs[0], either.inputs[1])
+    links.new(clear.outputs[0], either.inputs[2])
+    links.new(either.outputs[0], nodes["Material Output"].inputs["Surface"])
     return m

@@ -43,7 +43,7 @@ def glove(side_bone):
     red = lambda k: lambda part: mix(ramp(part.p[:, 2], (-14, RED_DARK), (-3, RED), (5, "#e52a2e"), (14, "#f4503f")), RED, k)
     main = ball((0, 0, 0), (15.5, 13.5, 14), 18, 12, pole=LEFT).warp(fist).paint(red(0.0))
     thumb = tube([(-7, -7, 7), (-1, -10.5, 9.5), (6, -9.5, 9.5), (11, -5, 7.5)], lambda t: 5.6 * round_ends(0.25, 0.3)(t), 8, 7).paint(red(0.15))
-    cuff = tube([(-24, 0, 0), (-17, 0, 0), (-9, 0, 0)], profile((0, 8.6), (0.12, 10.4), (0.5, 9.6), (0.88, 10.6), (1, 9)), 12, 6, up=UP)
+    cuff = tube([(-24, 0, 0), (-17, 0, 0), (-9, 0, 0)], profile((0, 0), (0.02, 8.6), (0.12, 10.4), (0.5, 9.6), (0.88, 10.6), (1, 9)), 12, up=UP, t=(0, 0.02, 0.12, 0.5, 0.88, 1))
     cuff.paint(lambda part: ramp(part.t, (0, CLOTH_DARK), (0.2, CLOTH), (0.75, CLOTH), (1, CLOTH_DARK)))
     band = tube([(-18.6, 0, 0), (-16.5, 0, 0), (-14.4, 0, 0)], profile((0, 9.2), (0.25, 10.7), (0.75, 10.7), (1, 9.2)), 12, 4, up=UP).paint(RED)
     return [p.bind(side_bone) for p in (main, thumb, cuff, band)]
@@ -88,9 +88,11 @@ def make():
     around = RIBS * 4
     angle = 2 * np.pi * np.arange(around) / around
     rows = []
-    for k, out in ((low, 0.2), (low, 1.9), ((low + high) / 2, 2.5), (high, 1.9), (high, 0.2)):
+    for k, out in ((low, None), (low, 1.9), ((low + high) / 2, 2.5), (high, 1.9), (high, None)):
         z = 3 + (TOP - 3) * k
-        r = girth(k) * closing(k) * (1 + 0.075 * smooth(0.5, 0.95, np.abs(np.arctan2(np.sin(angle), np.cos(angle))))) + out
+        r = girth(k) * closing(k) * (1 + 0.075 * smooth(0.5, 0.95, np.abs(np.arctan2(np.sin(angle), np.cos(angle)))))
+        # The edges go deep into the head, so no gap opens over the folds.
+        r = r * 0.8 if out is None else r + out
         tilt = 2.2 * np.cos(angle)
         rows.append(np.stack([r * np.cos(angle), r * np.sin(angle), z + tilt], axis=-1))
     band = loft(rows, origin=None).paint(lambda part: ramp(part.t, (0, RED_DARK), (0.3, RED), (0.6, "#ee3b36"), (1, RED_DARK)))
