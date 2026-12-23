@@ -1,0 +1,22 @@
+{
+  "goal": "Мороженое",
+  "base": "claude/gallant-planck-elxlsz",
+  "conductor": true,
+  "parallel": 3,
+  "check": "",
+  "workers": "sessions",
+  "lead": "session_01KiiAr5yooKJDYUDiBkXqYQ",
+  "start": "3dc5d3b66370ce39d0b9c37f306d121441ba7fd5",
+  "lessons": [],
+  "tech": {
+    "id": "tech",
+    "state": "new"
+  },
+  "advisor": {
+    "id": "advisor",
+    "state": "new",
+    "first": true
+  },
+  "stages": [],
+  "finished": ""
+}
