@@ -104,11 +104,14 @@ def gifs(name, out, args):
             if key == "attack":
                 # A breath between two blows.
                 frames += [frames[0]] * 6
-            # One palette for the whole film, or the background flickers.
-            strip = Image.new("RGB", (frames[0].width, frames[0].height * len(frames)))
+            # One palette for the whole film, or the background flickers. It is chosen by the plant: the large
+            # background would leave no room for rare colours such as the eyes.
+            w, h = frames[0].size
+            box = (int(w * 0.12), int(h * 0.12), int(w * 0.88), int(h * 0.8))
+            strip = Image.new("RGB", (box[2] - box[0], (box[3] - box[1]) * len(frames)))
             for i, frame in enumerate(frames):
-                strip.paste(frame, (0, i * frame.height))
-            palette = strip.quantize(256)
+                strip.paste(frame.crop(box), (0, i * (box[3] - box[1])))
+            palette = strip.quantize(256, method=Image.Quantize.MAXCOVERAGE)
             frames = [f.quantize(palette=palette, dither=Image.Dither.FLOYDSTEINBERG) for f in frames]
             frames[0].save(out / f"{name}_{key}.gif", save_all=True, append_images=frames[1:], duration=70, loop=0, optimize=False)
 
