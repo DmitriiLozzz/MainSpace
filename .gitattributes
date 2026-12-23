@@ -3,7 +3,6 @@
 # Unreal binary assets
 *.uasset filter=lfs diff=lfs merge=lfs -text
 *.umap filter=lfs diff=lfs merge=lfs -text
-
 # Source art, audio, video
 *.fbx filter=lfs diff=lfs merge=lfs -text
 *.blend filter=lfs diff=lfs merge=lfs -text
@@ -16,3 +15,6 @@
 *.wav filter=lfs diff=lfs merge=lfs -text
 *.mp3 filter=lfs diff=lfs merge=lfs -text
 *.mp4 filter=lfs diff=lfs merge=lfs -text
+Art/Cabin/*.blend !text !filter !merge !diff
+Art/Cabin/export/*.fbx !text !filter !merge !diff
+Art/Cabin/export/*.png !text !filter !merge !diff
