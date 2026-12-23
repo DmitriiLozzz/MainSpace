@@ -1,0 +1,26 @@
+{
+  "goal": "Установи UE 5.9",
+  "base": "claude/laughing-dijkstra-y82mty",
+  "conductor": true,
+  "parallel": 3,
+  "check": "",
+  "workers": "sessions",
+  "lead": "session_01KiiAr4jejATFS6VYh98vc7",
+  "start": "316c78e40576d58f465d78c6befc05bfb51fa47a",
+  "lessons": [],
+  "tech": {
+    "id": "tech",
+    "state": "new"
+  },
+  "advisor": {
+    "id": "advisor",
+    "state": "new",
+    "first": true
+  },
+  "title": {
+    "name": "Установка UE 5.9",
+    "goal": "Установи UE 5.9"
+  },
+  "stages": [],
+  "finished": ""
+}
