@@ -34,7 +34,12 @@
           "returns": 0,
           "note": "",
           "checked": "",
-          "reviewers": [],
+          "reviewers": [
+            {
+              "session": "session_01KiiAr6yZhZJ5yvcyLWSoQ1",
+              "ok": false
+            }
+          ],
           "hired": "hard",
           "branch": "task/f84f-1-1",
           "session": "session_01KiiAr4YbiGwdYN6JzyNgAB",
