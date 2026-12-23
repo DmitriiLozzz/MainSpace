@@ -14,7 +14,7 @@
     "branch": "task/a11a-tech",
     "local": false,
     "session": "session_01KiiAr51SFvP7FJphRpWSrg",
-    "merged": "01405ce409c364f9f551adcfae9a35fc6a59cf0a",
+    "merged": "be42af4300ec20217f72c5695c173d25662b1c4b",
     "need": false
   },
   "advisor": {
@@ -51,12 +51,16 @@
             "Код вычитан на ошибки сборки UE 5.7: подключённые заголовки, модули в Build.cs, макросы, пути к фигурам движка",
             "docs/icecream.md: до 10 простых шагов на русском — сборка, как найти и поставить объект, что должно быть видно, что прислать при ошибке; прямо сказано, что сборка и вид в облаке не проверены"
           ],
-          "state": "planning",
+          "state": "work",
           "returns": 0,
           "note": "",
           "checked": "",
           "reviewers": [],
-          "need": false
+          "need": false,
+          "hired": "normal",
+          "branch": "task/a580-1-1",
+          "session": "session_01KiiAr5VuXSeqErdP1ppD8p",
+          "plan_ok": true
         }
       ]
     }
@@ -64,10 +68,16 @@
   "finished": "",
   "opened": [
     "session_01KiiAr4cAHYYqKJRiV6DNXU",
-    "session_01KiiAr51SFvP7FJphRpWSrg"
+    "session_01KiiAr51SFvP7FJphRpWSrg",
+    "session_01KiiAr5VuXSeqErdP1ppD8p",
+    "session_01KiiAr5CPZnGnx4sR88noY9"
   ],
   "asked": "Мороженое",
   "final": "",
   "final_session": "",
-  "recheck": ""
+  "recheck": "",
+  "archived": [],
+  "kept": [
+    "session_01KiiAr5CPZnGnx4sR88noY9"
+  ]
 }
