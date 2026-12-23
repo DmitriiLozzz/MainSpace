@@ -1,0 +1,26 @@
+{
+  "goal": "Жаба",
+  "base": "claude/eager-euler-0vgphk",
+  "conductor": false,
+  "parallel": 3,
+  "check": "",
+  "workers": "sessions",
+  "lead": "session_01KiiAr6KFrBiiTZDE7pnaef",
+  "start": "ee45a572391eb972d1798de9556cc6839e5f4296",
+  "lessons": [],
+  "tech": {
+    "id": "tech",
+    "state": "new"
+  },
+  "advisor": {
+    "id": "advisor",
+    "state": "new",
+    "first": true
+  },
+  "title": {
+    "name": "Жаба",
+    "goal": "Жаба"
+  },
+  "stages": [],
+  "finished": ""
+}
