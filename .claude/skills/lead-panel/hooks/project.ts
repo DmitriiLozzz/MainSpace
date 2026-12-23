@@ -1,0 +1,58 @@
+// Reads the project's files into what the panel draws.
+import type { Plan, Project, Stage, Task } from '../types'
+
+const PLACEHOLDER = '# Название проекта'
+
+export const EMPTY: Project = { root: '', hasTemplate: false, isDescribed: false, plan: null }
+
+type Row = Record<string, unknown>
+
+const text = (value: unknown): string => (typeof value === 'string' ? value : '')
+const rows = (value: unknown): Row[] =>
+  Array.isArray(value) ? value.filter(one => typeof one === 'object' && one !== null) : []
+
+export function parsePlan(source: string | null): Plan | null {
+  if (source === null) return null
+
+  let raw: Row
+
+  try {
+    raw = JSON.parse(source)
+  } catch {
+    return null
+  }
+
+  if (typeof raw !== 'object' || raw === null || !text(raw.goal)) return null
+
+  return {
+    goal: text(raw.goal),
+    isConducted: raw.conductor === true,
+    finished: text(raw.finished),
+    stages: rows(raw.stages).map(
+      (stage): Stage => ({
+        title: text(stage.title),
+        tasks: rows(stage.tasks)
+          .map((one): Task => ({ id: text(one.id), title: text(one.title), state: text(one.state), note: text(one.note) }))
+          .filter(one => one.state !== 'cancelled'),
+      }),
+    ),
+  }
+}
+
+export function toProject(
+  root: string,
+  files: { script: string | null; claude: string | null; plan: string | null },
+): Project {
+  return {
+    root,
+    hasTemplate: files.script !== null,
+    isDescribed: files.claude !== null && !files.claude.includes(PLACEHOLDER),
+    plan: parsePlan(files.plan),
+  }
+}
+
+export function count(tasks: readonly Task[]): { done: number; all: number } {
+  return { done: tasks.filter(one => one.state === 'merged').length, all: tasks.length }
+}
+
+export const isRunning = (plan: Plan | null): plan is Plan => plan !== null && !plan.finished

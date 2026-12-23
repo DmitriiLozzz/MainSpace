@@ -1,0 +1,1 @@
+{ "name": "lead-panel", "version": "0.1.1", "description": "Панель лида: форма запуска проекта, ход этапов и ответы лиду кнопками", "types": "./types/index.d.ts" }
