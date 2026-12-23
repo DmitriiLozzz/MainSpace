@@ -10,7 +10,10 @@
   "lessons": [],
   "tech": {
     "id": "tech",
-    "state": "new"
+    "state": "work",
+    "branch": "task/9b7b-tech",
+    "local": false,
+    "session": "session_01KiiAr64ETECpb7y9ecvBvr"
   },
   "advisor": {
     "id": "advisor",
@@ -29,7 +32,8 @@
   "stages": [],
   "finished": "",
   "opened": [
-    "session_01KiiAr5SbLhRgeT8Nj8qb43"
+    "session_01KiiAr5SbLhRgeT8Nj8qb43",
+    "session_01KiiAr64ETECpb7y9ecvBvr"
   ],
   "asked": "Жаба",
   "final": "",
