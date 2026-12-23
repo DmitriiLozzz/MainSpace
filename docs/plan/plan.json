@@ -89,7 +89,10 @@
           "note": "",
           "checked": "",
           "reviewers": [],
-          "need": false
+          "need": false,
+          "hired": "normal",
+          "branch": "task/2115-1-2",
+          "session": "session_01KiiAr87bvJQhDrwdCkrYRu"
         }
       ]
     }
@@ -99,7 +102,8 @@
     "session_01KiiAr5SbLhRgeT8Nj8qb43",
     "session_01KiiAr64ETECpb7y9ecvBvr",
     "session_01KiiAr7jWdd3FZUDbVia8s1",
-    "session_01KiiAr51DMv5mqCmbWbR4r2"
+    "session_01KiiAr51DMv5mqCmbWbR4r2",
+    "session_01KiiAr87bvJQhDrwdCkrYRu"
   ],
   "asked": "Жаба",
   "final": "",
