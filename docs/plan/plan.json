@@ -10,10 +10,12 @@
   "lessons": [],
   "tech": {
     "id": "tech",
-    "state": "work",
+    "state": "ready",
     "branch": "task/a11a-tech",
     "local": false,
-    "session": "session_01KiiAr51SFvP7FJphRpWSrg"
+    "session": "session_01KiiAr51SFvP7FJphRpWSrg",
+    "merged": "01405ce409c364f9f551adcfae9a35fc6a59cf0a",
+    "need": false
   },
   "advisor": {
     "id": "advisor",
@@ -25,11 +27,48 @@
     "merged": "4f512fb9ca4a40eb79da8125cdcae9af42df493e",
     "need": false
   },
-  "stages": [],
+  "stages": [
+    {
+      "title": "Мороженое на сцену",
+      "tasks": [
+        {
+          "id": "1-1",
+          "title": "Объект «Мороженое» и инструкция для проверки",
+          "area": "Код",
+          "level": "normal",
+          "goal": "В проекте есть один объект «Мороженое» (C++ актор): перевёрнутый конус-рожок и три шарика (ваниль, клубника, шоколад) из стандартных фигур движка, высота около 30 см, его перетаскивают на сцену. Рядом короткая инструкция пользователю: как собрать проект, где найти объект и что он должен увидеть. Unreal в облаке нет, сборку и вид проверит пользователь.",
+          "files": [
+            "Source/PlantsCollectGame/**",
+            "Tools/checks/**",
+            "docs/icecream.md"
+          ],
+          "after": [],
+          "done_when": [
+            "Актор можно ставить на сцену: рожок и три шарика — части одного объекта, без .uasset и скачанных файлов",
+            "Цвета рожка и трёх шариков различаются и видны уже в редакторе, без запуска игры",
+            "Скрипт в Tools/checks берёт размеры из кода и подтверждает: высота около 30 см, соседние фигуры перекрываются без щелей",
+            "Команда из раздела «Проверка работы» в CLAUDE.md проходит",
+            "Код вычитан на ошибки сборки UE 5.7: подключённые заголовки, модули в Build.cs, макросы, пути к фигурам движка",
+            "docs/icecream.md: до 10 простых шагов на русском — сборка, как найти и поставить объект, что должно быть видно, что прислать при ошибке; прямо сказано, что сборка и вид в облаке не проверены"
+          ],
+          "state": "planning",
+          "returns": 0,
+          "note": "",
+          "checked": "",
+          "reviewers": [],
+          "need": false,
+          "hired": "normal",
+          "branch": "task/a580-1-1",
+          "session": "session_01KiiAr5VuXSeqErdP1ppD8p"
+        }
+      ]
+    }
+  ],
   "finished": "",
   "opened": [
     "session_01KiiAr4cAHYYqKJRiV6DNXU",
-    "session_01KiiAr51SFvP7FJphRpWSrg"
+    "session_01KiiAr51SFvP7FJphRpWSrg",
+    "session_01KiiAr5VuXSeqErdP1ppD8p"
   ],
   "asked": "Мороженое",
   "final": "",
