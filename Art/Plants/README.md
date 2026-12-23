@@ -67,14 +67,14 @@ def make():
     plant.bone("head", (0, 0, 50), (0, 0, 100))
     plant.bone_pair("arm_l_01", (0, 25, 40), (0, 35, 35))
     plant.bone_pair("arm_l_02", (0, 35, 35), (0, 45, 40))
-    plant.eye_bones((22, 9, 55), 7)
+    plant.eye_bones((20.5, 9, 55), 7)
     girth = profile((0, 18), (0.35, 30), (0.7, 20), (1, 8))
     body = tube([(0, 0, 0), (0, 0, 100)], lambda t: girth(t) * round_ends(0.15, 0.2)(t), 20, 16)
     body.paint(lambda p: ramp(p.t, (0, "#12463f"), (0.5, "#3cab49"), (1, "#b6dc58")))
     plant.add(body.bind((0.2, "body_01"), (0.45, "body_02"), (0.6, "head")))
     for side, flip in (("l", 1), ("r", -1)):
-        plant.add(eye((22, 9 * flip, 55), (6, 7, 8), side))
-        plant.add(eyelid((22, 9 * flip, 55), (6, 7, 8), side, "#2b8a41"))
+        plant.add(eye((20.5, 9 * flip, 55), (7.5, 7, 7.5), side))
+        plant.add(eyelid((20.5, 9 * flip, 55), (7.5, 7, 7.5), side, "#2b8a41"))
     return plant
 ```
 
