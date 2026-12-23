@@ -1,0 +1,4 @@
+# Маленькие картинки храним обычными файлами, не в LFS
+*.png -filter -diff -merge -text
+*.gif -filter -diff -merge -text
+*.svg text eol=lf
