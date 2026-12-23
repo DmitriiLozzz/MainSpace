@@ -18,3 +18,5 @@ Saved/
 # OS
 .DS_Store
 Thumbs.db
+.claude/worktrees/
+__pycache__/
