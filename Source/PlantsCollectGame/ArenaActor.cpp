@@ -139,6 +139,15 @@ void AArenaActor::BeginPlay()
 {
 	Super::BeginPlay();
 	Garden = GetGameInstance()->GetSubsystem<UGardenSubsystem>();
+	SetShown(false);
+}
+
+void AArenaActor::SetShown(bool bNewShown)
+{
+	bArenaShown = bNewShown;
+	SetActorHiddenInGame(!bArenaShown);
+	// Hiding an actor does not turn its lights off.
+	Light->SetVisibility(bArenaShown);
 }
 
 const FBattle* AArenaActor::GetBattle() const
@@ -429,6 +438,11 @@ void AArenaActor::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	const FBattle* Battle = GetBattle();
+	const bool bInBattle = Battle != nullptr;
+	if (bArenaShown != bInBattle)
+	{
+		SetShown(bInBattle);
+	}
 	if (!Battle)
 	{
 		return;

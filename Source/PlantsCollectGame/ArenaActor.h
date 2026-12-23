@@ -111,6 +111,8 @@ protected:
 	virtual void BeginPlay() override;
 
 private:
+	/** The arena and its light exist on the screen only during a battle. */
+	void SetShown(bool bNewShown);
 	void Rebuild(const FBattle& Battle);
 	void Clear();
 	void ShowTile(int32 Cell, EBattleTile Tile);
@@ -176,6 +178,7 @@ private:
 	double EventTime = 0.0;
 	double EventDuration = 0.0;
 
+	bool bArenaShown = true;
 	int32 BuiltSerial = 0;
 	int32 SeenFocus = 0;
 	int32 Followed = INDEX_NONE;
