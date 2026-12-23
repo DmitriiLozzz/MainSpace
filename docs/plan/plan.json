@@ -1,5 +1,5 @@
 {
-  "goal": "Жаба",
+  "goal": "Своя 3D-модель милой мультяшной зелёной жабы для PlantsCollectGame: неподвижная фигурка, готовая к импорту в Unreal.",
   "base": "claude/eager-euler-0vgphk",
   "conductor": false,
   "parallel": 3,
@@ -14,19 +14,25 @@
   },
   "advisor": {
     "id": "advisor",
-    "state": "work",
+    "state": "ready",
     "first": true,
     "branch": "task/3316-advisor",
     "session": "session_01KiiAr5SbLhRgeT8Nj8qb43",
-    "rounds": 0
+    "rounds": 1,
+    "merged": "2ba437e7d2550785d5f9c4dfacb54e57945e35ff",
+    "need": false
   },
   "title": {
-    "name": "Жаба",
-    "goal": "Жаба"
+    "name": "Мультяшная 3D-жаба",
+    "goal": "Своя 3D-модель милой мультяшной зелёной жабы для PlantsCollectGame: неподвижная фигурка, готовая к импорту в Unreal."
   },
   "stages": [],
   "finished": "",
   "opened": [
     "session_01KiiAr5SbLhRgeT8Nj8qb43"
-  ]
+  ],
+  "asked": "Жаба",
+  "final": "",
+  "final_session": "",
+  "recheck": ""
 }
