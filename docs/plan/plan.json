@@ -1,0 +1,22 @@
+{
+  "goal": "Сделай мороженное",
+  "base": "claude/nifty-sagan-ph8xfd",
+  "conductor": true,
+  "parallel": 3,
+  "check": "",
+  "workers": "sessions",
+  "lead": "session_01KiiAr555naG939uF5kfpJW",
+  "start": "31a59b8f481219766004ecf6a4caf07f3546d2e8",
+  "lessons": [],
+  "tech": {
+    "id": "tech",
+    "state": "new"
+  },
+  "advisor": {
+    "id": "advisor",
+    "state": "new",
+    "first": true
+  },
+  "stages": [],
+  "finished": ""
+}
