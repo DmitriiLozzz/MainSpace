@@ -14,13 +14,19 @@
   },
   "advisor": {
     "id": "advisor",
-    "state": "new",
-    "first": true
+    "state": "work",
+    "first": true,
+    "branch": "task/0d4b-advisor",
+    "session": "session_01KiiAr7cQzMaq41YArEXGMb",
+    "rounds": 0
   },
   "title": {
     "name": "Установка UE 5.9",
     "goal": "Установи UE 5.9"
   },
   "stages": [],
-  "finished": ""
+  "finished": "",
+  "opened": [
+    "session_01KiiAr7cQzMaq41YArEXGMb"
+  ]
 }
