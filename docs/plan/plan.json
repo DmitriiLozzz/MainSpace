@@ -14,9 +14,15 @@
   },
   "advisor": {
     "id": "advisor",
-    "state": "new",
-    "first": true
+    "state": "work",
+    "first": true,
+    "branch": "task/1cce-advisor",
+    "session": "session_01KiiAr6CFQcekQ8FJh9RRXv",
+    "rounds": 0
   },
   "stages": [],
-  "finished": ""
+  "finished": "",
+  "opened": [
+    "session_01KiiAr6CFQcekQ8FJh9RRXv"
+  ]
 }
