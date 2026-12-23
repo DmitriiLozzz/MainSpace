@@ -1,0 +1,393 @@
+import { expect, test } from 'claude-code/testing'
+
+const PANE = {
+  plugin: 'lead-panel',
+  component: 'Pane',
+  requestId: 'lead-panel',
+  props: { title: 'Лид', isFocused: false, bodyColumns: 40, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} },
+} as const
+const SURFACES = ['terminal', 'desktop', 'vscode', 'mobile'] as const
+
+const PLAN = {
+  goal: 'Игра про сад',
+  conductor: false,
+  finished: '',
+  stages: [
+    {
+      title: 'Основа',
+      tasks: [
+        { id: '1-1', title: 'Грядка', state: 'merged' },
+        { id: '1-2', title: 'Лейка', state: 'plan_review' },
+        { id: '1-3', title: 'Оплата', state: 'blocked', note: 'Нужен ключ' },
+        { id: '1-4', title: 'Лишнее', state: 'cancelled' },
+      ],
+    },
+  ],
+}
+
+const SELF = `Запись:\n${JSON.stringify({ ccr: { id: 'session_A', title: 'Сад', status_bucket: 'SESSION_STATUS_BUCKET_BLOCKED', post_turn_summary: { needs_action: 'Какой стиль?' }, session_context: { sources: [{ git_repository: { url: 'https://github.com/a/garden' } }] } } })}`
+const PAGES = JSON.stringify({ artifacts: [{ slug: 'чужая', rel: 'shared', title: 'Новый чат с лидом' }, { slug: 'page-1', rel: 'mine', title: 'Новый чат с лидом' }] })
+
+const SESSIONS = `Чужая запись:\n<other-session nonce="1">\n${JSON.stringify({
+  ccr: {
+    data: [
+      { id: 'session_A', title: 'Код · Лид · Сад', status_bucket: 'SESSION_STATUS_BUCKET_WORKING' },
+      { id: 'session_B', title: 'Код · Воркер · Полив', parent_session_id: 'session_A', status_bucket: 'SESSION_STATUS_BUCKET_BLOCKED', post_turn_summary: { needs_action: 'Нужен ключ' } },
+      { id: 'session_C', title: 'Разговор', parent_session_id: 'session_Gone', status_bucket: 'SESSION_STATUS_BUCKET_COMPLETED' },
+      { id: 'session_D', title: 'Петля 1', parent_session_id: 'session_E' },
+      { id: 'session_E', title: 'Петля 2', parent_session_id: 'session_D' },
+      { id: 'session_F', title: 'Старое', session_status: 'SESSION_STATUS_ARCHIVED' },
+      { id: 'x"><', title: 'Подделка' },
+    ],
+  },
+})}\n</other-session nonce="1">`
+
+/** Stands for the engine: a repository with these files, and every prompt sent. */
+function engine(on: any, files: Record<string, string>, up: any[] = [], sessions = SESSIONS) {
+  const asked: string[] = []
+  const written: any[] = []
+  const closed: string[] = []
+  const sent: string[] = []
+  const opened: string[] = []
+  const toasts: string[] = []
+  on('session.repo', () => ({ value: { root: '/p' } }))
+  on('fs.read', (_: unknown, e: any) => {
+    const found = files[String(e.path).replace('/p/', '')]
+    if (found === undefined) throw new Error('ENOENT')
+    return { value: found }
+  })
+  on('store.get', () => ({ value: undefined }))
+  on('command.register', () => ({ value: { command: 'lid' } }))
+  on('ui.open', (_: unknown, e: any) => {
+    opened.push(e.id)
+    if (!panes.some(one => one.id === e.id)) panes.push({ id: e.id, isShown: true })
+    return { value: { isPlaced: true } }
+  })
+  const panes: any[] = up
+  on('ui.panes', () => ({ value: panes.map(one => ({ title: '', isFocused: false, isPlaced: true, ...one })) }))
+  on('session.surfaces', () => ({ value: ['desktop'] }))
+  on('store.set', () => ({ value: undefined }))
+  on('mcp.call', (_: unknown, e: any) => {
+    asked.push(e.tool)
+    if (e.tool === 'db_write') written.push(e.args)
+    const answers: Record<string, string> = { list_sessions: sessions, get_session: SELF, list_artifacts: PAGES, db_get: '{"exists":true,"version":7}' }
+    return { value: { isError: false, content: [{ type: 'text', text: answers[e.tool] ?? '' }] } }
+  })
+  on('clock.every', () => ({ value: undefined }))
+  on('clock.after', () => ({ value: undefined }))
+  on('clock.now', () => ({ value: 1767225600000 }))
+  on('ui.close', (_: unknown, e: any) => {
+    closed.push(e.id)
+    panes.splice(0, panes.length, ...panes.filter(one => one.id !== e.id))
+    return { value: undefined }
+  })
+  on('ui.toast', (_: unknown, e: any) => {
+    toasts.push(e.text)
+    return { value: undefined }
+  })
+  on('session.start', (_: unknown, e: any) => ({ cwd: e.cwd }))
+  on('turn.complete', (_: unknown, e: any) => ({ text: e.answer }))
+  on('prompt.submit', (_: unknown, e: any) => {
+    sent.push(e.text)
+    return { text: e.text }
+  })
+  return { asked, written, sent, opened, toasts, closed, panes }
+}
+
+const START = { cwd: '/p', surface: 'desktop', isInteractive: true } as const
+const TEMPLATE = { '.claude/skills/lead/lead.py': '#', 'CLAUDE.md': '# Название проекта\n' }
+
+for (const surface of SURFACES) {
+  test(`a new project: the form sends its fields (${surface})`, async ($, on) => {
+    const { sent, opened, toasts } = engine(on, TEMPLATE)
+    await $.session.start(START)
+    expect(opened[0]).toBe('lead-panel')
+
+    const ui = await $.ui.mount({ ...PANE, surface })
+    await ui.input({ key: 'goal', text: '  ' })
+    expect(sent.length).toBe(0)
+    expect(toasts.length).toBe(1)
+    await ui.input({ key: 'goal', text: 'Сделать игру' })
+    expect(sent.length).toBe(1)
+    expect(sent[0]).toMatch(/--advisor on/)
+    expect(sent[0]).toMatch(/Дирижирование включено/)
+    expect(sent[0]).toMatch(/^Сделать игру\n/)
+    expect(/claude-lead/.test(sent[0] ?? '')).toBe(false)
+    expect(await ui.find({ key: 'goal' })).toBe(undefined)
+    await ui.unmount()
+  })
+
+  test(`a running goal: progress, approval and answer (${surface})`, async ($, on) => {
+    const { sent } = engine(on, { ...TEMPLATE, 'docs/plan/plan.json': JSON.stringify(PLAN) })
+    await $.session.start(START)
+    const ui = await $.ui.mount({ ...PANE, surface })
+    expect((await ui.find({ type: 'Text', text: /^1 из 3$/ }))?.text).toBe('1 из 3')
+    expect(await ui.find({ type: 'Text', text: /Лишнее/ })).toBe(undefined)
+
+    await ui.input({ key: 'reply-1-3', text: 'Ключа не будет' })
+    await ui.press({ key: 'approve-1-2' })
+    expect(sent[0]).toMatch(/задаче 1-3: Ключа не будет/)
+    expect(sent[1]).toMatch(/verdict 1-2 plan pass --by user/)
+    await ui.unmount()
+  })
+}
+
+test('no template: the pane stays shut and the form installs it', async ($, on) => {
+  const { sent, opened } = engine(on, {})
+  await $.session.start(START)
+  expect(opened).toEqual([])
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.input({ key: 'goal', text: 'Сделать игру' })
+  expect(sent[0]).toMatch(/DmitriiLozzz\/claude-lead/)
+  await ui.unmount()
+})
+
+test('a broken plan file falls back to the form', async ($, on) => {
+  engine(on, { ...TEMPLATE, 'docs/plan/plan.json': '{ half' })
+  await $.session.start(START)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect((await ui.find({ key: 'goal' })) !== undefined).toBe(true)
+  await ui.unmount()
+})
+
+const BAND = { plugin: 'lead-panel', component: 'AbovePrompt', surface: 'desktop', props: { hasSurvey: false } } as any
+
+test('the band button stays, whatever covers the panel', async ($, on) => {
+  const { opened, closed } = engine(on, {})
+  await $.session.start(START)
+  const band: any = await $.ui.mount(BAND)
+  expect((await band.find({ key: 'open' }))?.props.label).toBe('Вести проект через лида')
+  await band.press({ key: 'open' })
+  expect((await band.find({ key: 'open' }))?.props.label).toBe('Открыть панель лида')
+  expect(await band.find({ key: 'hide' })).toBe(undefined)
+
+  // The app reports its own tab over the panel as no change, so a press seats the panel anew.
+  await band.press({ key: 'open' })
+  expect(opened).toEqual(['lead-panel', 'lead-panel'])
+  expect(closed).toEqual(['lead-panel'])
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.press({ key: 'remove' })
+  expect((await band.find({ key: 'open' }))?.props.label).toBe('Вести проект через лида')
+  await ui.unmount()
+  await band.unmount()
+})
+
+test('a running goal opens one tab and clears the old card', async ($, on) => {
+  const { opened, closed } = engine(on, { ...TEMPLATE, 'docs/plan/plan.json': JSON.stringify(PLAN) }, [{ id: 'lead-card', isShown: true }])
+  await $.session.start(START)
+  expect(opened).toEqual(['lead-panel'])
+  expect(closed).toEqual(['lead-card'])
+})
+
+for (const surface of SURFACES) {
+  test(`sessions stand in groups, children under their parent (${surface})`, async ($, on) => {
+    const { sent } = engine(on, {})
+    await $.session.start(START)
+    const ui: any = await $.ui.mount({ ...PANE, surface })
+    await ui.press({ key: 'refresh' })
+    let drawn = JSON.stringify(await ui.drawn())
+    expect(drawn).toMatch(/claude\.ai\/code\/session_B/)
+    expect(drawn).toMatch(/Нужен ключ/)
+    expect(drawn).toMatch(/Без направления/)
+    for (const title of ['Разговор', 'Петля 1', 'Петля 2']) expect(drawn.includes(title)).toBe(true)
+    for (const title of ['Старое', 'Подделка']) expect(drawn.includes(title)).toBe(false)
+
+    await ui.press({ key: 'fold-session_A' })
+    drawn = JSON.stringify(await ui.drawn())
+    expect(drawn.includes('session_B')).toBe(false)
+    expect(drawn.includes('session_A')).toBe(true)
+    await ui.press({ key: 'fold-session_A' })
+    expect(JSON.stringify(await ui.drawn())).toMatch(/session_B/)
+
+    await ui.input({ key: 'reply-spawn', text: 'Сделай звук' })
+    expect(sent[0]).toMatch(/^Запусти отдельную сессию: Сделай звук\n[^]*create_session/)
+    await ui.unmount()
+  })
+}
+
+test('an unreadable session list leaves a note', async ($, on) => {
+  engine(on, {}, [], 'Error: denied')
+  await $.session.start(START)
+  const ui: any = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.press({ key: 'refresh' })
+  expect(JSON.stringify(await ui.drawn())).toMatch(/Список сессий не получен/)
+  expect(await ui.find({ key: 'reply-spawn' })).toBe(undefined)
+  await ui.unmount()
+})
+
+test('a finished stage is folded and opens by a press', async ($, on) => {
+  const done = { title: 'Дизайн', tasks: [{ id: '0-1', title: 'Эскиз', state: 'merged' }] }
+  const plan = { ...PLAN, stages: [done, ...PLAN.stages] }
+  engine(on, { ...TEMPLATE, 'docs/plan/plan.json': JSON.stringify(plan) })
+  await $.session.start(START)
+  const ui: any = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  let drawn = JSON.stringify(await ui.drawn())
+  expect(drawn.includes('Эскиз')).toBe(false)
+  expect(drawn).toMatch(/Воркер 1-2 · сейчас ход: вы/)
+  await ui.press({ key: 'fold-stage:0:Дизайн' })
+  drawn = JSON.stringify(await ui.drawn())
+  expect(drawn).toMatch(/Эскиз/)
+  await ui.unmount()
+})
+
+/** How many boxes stand around the text that holds these words. */
+function depth(tree: any, words: string, at = 0): number {
+  if (typeof tree === 'string') return tree.includes(words) ? at : -1
+  if (typeof tree !== 'object' || tree === null) return -1
+  const next = tree.type === 'Box' ? at + 1 : at
+  return Math.max(-1, ...Object.values(tree).map(one => depth(one, words, next)))
+}
+
+test('trees stay shallow: the desktop app leaves deeper rows blank', async ($, on) => {
+  engine(on, { ...TEMPLATE, 'docs/plan/plan.json': JSON.stringify(PLAN) })
+  await $.session.start(START)
+  const ui: any = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.press({ key: 'refresh' })
+  const drawn = await ui.drawn()
+  for (const words of ['Лейка', 'Полив']) {
+    expect(depth(drawn, words) > 0).toBe(true)
+    expect(depth(drawn, words) <= 7).toBe(true)
+  }
+  await ui.unmount()
+})
+
+test('a task whose worker has its own chat links to it', async ($, on) => {
+  const task = { id: '1-1', title: 'Полив', state: 'review', branch: 'task/ab12-1-1', area: 'Код', level: 'simple', session: 'session_W', reviewers: [{ session: 'session_R' }, { session: 'session_R2' }, { session: 'x/../evil' }] }
+  const done = { id: '1-3', title: 'Лейка', state: 'merged', session: 'session_Old', judges: ['session_J'] }
+  const forged = { id: '1-2', title: 'Чужое', state: 'work', session: 'x/../evil' }
+  const plan = { ...PLAN, stages: [{ title: 'Основа', tasks: [task, forged, done] }], final_session: 'session_G' }
+  const { asked, sent } = engine(on, { ...TEMPLATE, 'docs/plan/plan.json': JSON.stringify(plan) })
+  await $.session.start(START)
+  const ui: any = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  const drawn = JSON.stringify(await ui.drawn())
+  // Under review the reviewer answers; for a finished task, the one who accepted it.
+  for (const id of ['session_R', 'session_R2', 'session_J', 'session_G']) expect(drawn.includes(`claude.ai/code/${id}`)).toBe(true)
+  for (const id of ['session_W', 'session_Old']) expect(drawn.includes(`code/${id}`)).toBe(false)
+  expect(await ui.find({ key: 'account-1-2' })).toBe(undefined)
+  await ui.press({ key: 'account-1-1' })
+  expect(asked.filter(one => one === 'send_message').length).toBe(2)
+  expect(drawn).toMatch(/Код, простая/)
+  expect(sent.length).toBe(0)
+  expect(drawn.includes('evil')).toBe(false)
+  await ui.unmount()
+})
+
+test('who needs the person is shown with a link, not a field', async ($, on) => {
+  const task = { id: '1-1', title: 'Полив', state: 'work', session: 'session_W', need: true }
+  const plan = { ...PLAN, stages: [{ title: 'Основа', tasks: [task] }], tech: { state: 'work', session: 'session_T', need: true } }
+  engine(on, { ...TEMPLATE, 'docs/plan/plan.json': JSON.stringify(plan) })
+  await $.session.start(START)
+  const ui: any = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  const drawn = JSON.stringify(await ui.drawn())
+  expect(drawn).toMatch(/Технический отдел/)
+  expect(drawn).toMatch(/code\/session_T/)
+  expect(drawn).toMatch(/Ждут вас: 2/)
+  expect(drawn).toMatch(/ждёт вас в своём чате/)
+  expect(await ui.find({ key: 'reply-1-1' })).toBe(undefined)
+  await ui.unmount()
+})
+
+test('the lead chat tells the page how it stands; a worker with the same plan does not', async ($, on) => {
+  const files = (lead: string) => ({ ...TEMPLATE, 'docs/plan/plan.json': JSON.stringify({ ...PLAN, lead }) })
+  const plan = files('session_A')
+  const { written, asked } = engine(on, plan)
+  await $.session.start(START)
+  const ui: any = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.press({ key: 'refresh' })
+  expect(written.length).toBe(1)
+  const [op] = written[0].ops
+  expect(written[0].slug).toBe('page-1')
+  expect(op.path).toBe('chats/session_A')
+  expect(op.ifVersion).toBe(7)
+  expect(op.data.ask).toBe('Какой стиль?')
+  expect(op.data.repo).toBe('garden')
+  expect(op.data.stages[0].tasks.length).toBe(3)
+  expect(op.data.updated).toBe('2026-01-01T00:00:00.000Z')
+
+  await ui.press({ key: 'refresh' })
+  expect(written.length).toBe(1)
+  plan['docs/plan/plan.json'] = files('session_Other')['docs/plan/plan.json']
+  await ui.press({ key: 'refresh' })
+  expect(written.length).toBe(1)
+  expect(asked.includes('resolve_project_session')).toBe(false)
+  expect(/Проекты Claude/.test(JSON.stringify(await ui.drawn()))).toBe(false)
+  await ui.unmount()
+})
+
+test('the adviser: added by a button, which then becomes a link to its chat', async ($, on) => {
+  const files: Record<string, string> = { ...TEMPLATE }
+  const set = (advisor?: object) => {
+    files['docs/plan/plan.json'] = JSON.stringify({ ...PLAN, lead: 'session_A', advisor })
+  }
+  set({ state: 'off', session: 'session_Old' })
+  const { sent, written } = engine(on, files)
+  await $.session.start(START)
+  const ui: any = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.press({ key: 'refresh' })
+  expect(JSON.stringify(await ui.drawn()).includes('session_Old')).toBe(false)
+  await ui.press({ key: 'advisor' })
+  expect(sent[0]).toMatch(/lead\.py advisor add/)
+  await $.turn.complete({ answer: 'Готово' } as any)
+
+  set({ state: 'work', session: 'session_Adv', first: true })
+  await ui.press({ key: 'refresh' })
+  let drawn = JSON.stringify(await ui.drawn())
+  expect(await ui.find({ key: 'advisor' })).toBe(undefined)
+  expect(drawn).toMatch(/code\/session_Adv/)
+  expect(drawn).toMatch(/Ждут вас: 3/)
+  expect(written.at(-1).ops[0].data.advisor).toEqual({ state: 'work', session: 'session_Adv', need: true })
+
+  set({ state: 'ready', session: 'session_Adv', first: true })
+  await ui.press({ key: 'refresh' })
+  drawn = JSON.stringify(await ui.drawn())
+  expect(drawn).toMatch(/Ждут вас: 2/)
+  expect(drawn).toMatch(/Поручить лиду напрямую/)
+  await ui.unmount()
+})
+
+test('a new goal can start without the adviser', async ($, on) => {
+  const { sent } = engine(on, TEMPLATE)
+  await $.session.start(START)
+  const ui: any = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.press({ key: 'refresh' })
+  await ui.select({ key: 'advisor', value: 'off' })
+  await ui.input({ key: 'goal', text: 'Сделать игру' })
+  expect(sent[0]).toMatch(/--advisor off/)
+  await ui.unmount()
+})
+
+for (const surface of SURFACES) {
+  test(`a message from the panel shows the person's words and unfolds the whole (${surface})`, async ($, on) => {
+    const { sent } = engine(on, { ...TEMPLATE, 'docs/plan/plan.json': JSON.stringify(PLAN) })
+    on('ui.render', { component: 'UserMessage' }, (engine: any, e: any) => {
+      const { Text } = engine.ui.resolve(e)
+      return <Text>{e.props.text}</Text>
+    })
+    await $.session.start(START)
+    const ui: any = await $.ui.mount({ ...PANE, surface })
+    await ui.input({ key: 'reply-ask', text: 'Пришли видео' })
+    await ui.unmount()
+    const text = sent[0] ?? ''
+    expect(text).toMatch(/^Пришли видео\n[^]*lead\.py/)
+
+    const row = (origin: object, words = text) =>
+      ({ plugin: 'lead-panel', component: 'UserMessage', requestId: 'row-1', surface, props: { text: words, origin, isExpanded: false } }) as any
+    const mine: any = await $.ui.mount(row({ kind: 'plugin', name: 'lead-panel', asUser: true }))
+    let drawn = JSON.stringify(await mine.drawn())
+    expect(drawn).toMatch(/Пришли видео/)
+    expect(drawn.includes('lead.py')).toBe(false)
+    await mine.press({ key: 'message-full' })
+    drawn = JSON.stringify(await mine.drawn())
+    expect(drawn).toMatch(/lead\.py/)
+    await mine.press({ key: 'message-full' })
+    expect(JSON.stringify(await mine.drawn()).includes('lead.py')).toBe(false)
+    await mine.unmount()
+
+    // Another's message stays whole, whatever it says.
+    const other: any = await $.ui.mount(row({ kind: 'plugin', name: 'other' }))
+    expect(JSON.stringify(await other.drawn())).toMatch(/lead\.py/)
+    expect(await other.find({ key: 'message-full' })).toBe(undefined)
+    await other.unmount()
+  })
+}

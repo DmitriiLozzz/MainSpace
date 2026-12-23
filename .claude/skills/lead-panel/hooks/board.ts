@@ -1,0 +1,67 @@
+// What the panel writes for the person's page of every chat with a lead.
+import type { Plan, Session } from '../types'
+
+export const PAGE_TITLE = 'Новый чат с лидом'
+
+/** The chat this panel stands in. */
+export type Self = { id: string; title: string; repo: string; state: string; need: string }
+
+type Row = Record<string, unknown>
+
+const text = (value: unknown): string => (typeof value === 'string' ? value : '')
+const row = (value: unknown): Row => (typeof value === 'object' && value !== null ? (value as Row) : {})
+
+/** The JSON of an answer that may stand inside a note about its origin. */
+function parse(source: string): Row {
+  try {
+    return row(JSON.parse(source.slice(source.indexOf('{'), source.lastIndexOf('}') + 1)))
+  } catch {
+    return {}
+  }
+}
+
+/** Reads the answer of `get_session`; null when it names no session. */
+export function toSelf(source: string): Self | null {
+  const raw = parse(source)
+  const one = row(raw.ccr ?? raw)
+  const id = text(one.id)
+  if (!/^session_[A-Za-z0-9]+$/.test(id)) return null
+  const [first] = Array.isArray(row(one.session_context).sources) ? (row(one.session_context).sources as unknown[]) : []
+
+  return {
+    id,
+    title: text(one.title),
+    repo: text(row(row(first).git_repository).url).split('/').pop() ?? '',
+    state: text(one.status_bucket).replace('SESSION_STATUS_BUCKET_', '').toLowerCase(),
+    need: text(row(one.post_turn_summary).needs_action),
+  }
+}
+
+/** Reads the answer of `list_artifacts`: the person's own page, by its exact title. */
+export function toPage(source: string): string {
+  const list = parse(source).artifacts
+  const found = (Array.isArray(list) ? list : []).map(row).find(one => one.rel === 'mine' && one.title === PAGE_TITLE)
+
+  return text(found?.slug)
+}
+
+/** What the page draws. `updated` is added on writing, so an unchanged record compares equal. */
+export function toRecord(plan: Plan, self: Self, helpers: readonly Session[]) {
+  return {
+    name: self.title,
+    repo: self.repo,
+    state: self.state,
+    ask: self.state === 'blocked' ? self.need : '',
+    goal: plan.goal,
+    conductor: plan.isConducted,
+    finished: plan.finished,
+    final: plan.final.state,
+    tech: plan.tech,
+    advisor: plan.advisor,
+    stages: plan.stages.map(({ title, tasks }) => ({
+      title,
+      tasks: tasks.map(({ id, title, state, note, need, session }) => ({ id, title, state, note, need, session })),
+    })),
+    helpers: helpers.map(({ id, title, state, need }) => ({ id, title, state, need })),
+  }
+}
