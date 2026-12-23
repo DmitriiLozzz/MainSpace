@@ -65,6 +65,7 @@ def flat(name, color, strength):
 
 def planet(name, location, radius, color, ring_color, light_from):
     import bmesh
+    from .shapes import stable_mesh
     for part in ("body", "ring"):
         bm = bmesh.new()
         if part == "body":
@@ -76,7 +77,7 @@ def planet(name, location, radius, color, ring_color, light_from):
         for face in bm.faces:
             face.smooth = True
         mesh = bpy.data.meshes.new(f"{name}_{part}")
-        bm.to_mesh(mesh)
+        stable_mesh(bm, mesh)
         bm.free()
         obj = bpy.data.objects.new(mesh.name, mesh)
         obj.location, obj.rotation_euler = location, (math.radians(20), math.radians(24), 0)

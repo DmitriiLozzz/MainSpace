@@ -1,0 +1,128 @@
+{
+  "built_blend_sha256": "8d34d27c18990a7f3e75004cd24576a668a52a32cdd666a836eae71120aa6e2e",
+  "built_scene_sha256": "c0f6af93da475f6b794c573144e8232301cd5ae7049dcb6766bfcab5f33aea12",
+  "texture": {
+    "name": "T_Ship_Palette",
+    "file": "T_Ship_Palette.png",
+    "content_sha256": "c94e51995902884f0adf9765401c0ab72d16b752b3367f45710d8f6520480989",
+    "file_sha256": "598efc4ab43c5cbf837eb86d9982e0cc18bb0771afdad64e6f758434bfb4612f"
+  },
+  "materials": {
+    "M_Ship_Matte": {
+      "metallic": 0.0,
+      "roughness": 0.62
+    },
+    "M_Ship_Metal": {
+      "metallic": 0.55,
+      "roughness": 0.36
+    },
+    "M_Ship_Glow": {
+      "glow": 1.0
+    }
+  },
+  "meshes": {
+    "SM_Cabin_Shell": {
+      "file": "SM_Cabin_Shell.fbx",
+      "file_sha256": "31d3d22a8d06e704ef90a614efa1261341cc898e3c8ff89991ccce00aba8f93a",
+      "content_sha256": "c47513d32bfc714db63a6c0d101d70136f0ec5f3db1fa45ee4aabaa0ad323c9d",
+      "min": [
+        -236.0,
+        -226.0,
+        -20.0
+      ],
+      "max": [
+        381.0,
+        226.0,
+        366.0
+      ],
+      "slots": [
+        "M_Ship_Matte",
+        "M_Ship_Metal",
+        "M_Ship_Glow"
+      ],
+      "triangles": 17438
+    },
+    "SM_Cabin_Helm": {
+      "file": "SM_Cabin_Helm.fbx",
+      "file_sha256": "a64f93d0b74c06a2336259bd504f6745f9e43526ed4520dc6d1cbef88c41c22b",
+      "content_sha256": "04918d3a9fc132206148fc4a77a5200c249411b8e3d1329fea3aa07fe000b164",
+      "min": [
+        59.0,
+        -32.0,
+        2.5
+      ],
+      "max": [
+        123.0,
+        32.0,
+        101.0
+      ],
+      "slots": [
+        "M_Ship_Matte",
+        "M_Ship_Metal",
+        "M_Ship_Glow"
+      ],
+      "triangles": 2328
+    },
+    "SM_Cabin_Wheel": {
+      "file": "SM_Cabin_Wheel.fbx",
+      "file_sha256": "7ffd4bcfb003e9ad04edafc142d34caa09a3dab02940ae10b4aac954ee0cc11f",
+      "content_sha256": "988e044d2be685e55591cbd03a2e6745b698c00594b97f94f0644f88019d7d17",
+      "min": [
+        -9.06,
+        -42.82,
+        -43.0
+      ],
+      "max": [
+        5.5,
+        42.82,
+        43.0
+      ],
+      "slots": [
+        "M_Ship_Matte",
+        "M_Ship_Glow"
+      ],
+      "triangles": 3992
+    },
+    "SM_Cabin_Garden": {
+      "file": "SM_Cabin_Garden.fbx",
+      "file_sha256": "45eda46354e94c380e630816718a55608409074b895d96f38c41e0c8418e6662",
+      "content_sha256": "704192150b7aab7389045a4be097f1ae3c23569e76d48f280e5b074094776a7a",
+      "min": [
+        172.19,
+        -183.23,
+        0.0
+      ],
+      "max": [
+        279.48,
+        -56.77,
+        256.0
+      ],
+      "slots": [
+        "M_Ship_Matte",
+        "M_Ship_Glow"
+      ],
+      "triangles": 6402
+    },
+    "SM_Cabin_Comms": {
+      "file": "SM_Cabin_Comms.fbx",
+      "file_sha256": "292ca6fbfd9364bd9918d8dd46b377ee57964907d263e0171d1ad9259ff15618",
+      "content_sha256": "0d304429fc73c67e42e66c76d26bde9336e54df0df961635b8e8897df77446ae",
+      "min": [
+        183.4,
+        59.34,
+        0.0
+      ],
+      "max": [
+        282.13,
+        184.08,
+        254.33
+      ],
+      "slots": [
+        "M_Ship_Matte",
+        "M_Ship_Metal",
+        "M_Ship_Glow"
+      ],
+      "triangles": 7378
+    }
+  }
+}

@@ -236,7 +236,7 @@ class Builder:
         mesh = bpy.data.meshes.new(self.prefix + self.name)
         for material in palette.materials():
             mesh.materials.append(material)
-        self.bm.to_mesh(mesh)
+        stable_mesh(self.bm, mesh)
         self.bm.free()
         obj = bpy.data.objects.new(mesh.name, mesh)
         bpy.context.scene.collection.objects.link(obj)
@@ -258,6 +258,25 @@ def _evaluated(obj):
     bpy.context.view_layer.update()
     graph = bpy.context.evaluated_depsgraph_get()
     return bpy.data.meshes.new_from_object(obj.evaluated_get(graph), preserve_all_data_layers=True, depsgraph=graph)
+
+
+def stable_mesh(bm, mesh):
+    """bmesh в mesh с постоянным порядком граней: фаски Blender при каждом запуске нумеруют их по-своему,
+    а от порядка зависят и нормали, и хеш содержимого."""
+    layer = bm.loops.layers.uv.active
+    bm.verts.index_update()
+    rows = []
+    for face in bm.faces:
+        corners = [(loop.vert.index, tuple(loop[layer].uv) if layer else ()) for loop in face.loops]
+        first = min(range(len(corners)), key=lambda i: corners[i][0])
+        rows.append((corners[first:] + corners[:first], face.material_index, face.smooth))
+    rows.sort()
+    mesh.from_pydata([v.co for v in bm.verts], [], [[index for index, _ in corners] for corners, _, _ in rows])
+    if layer:
+        mesh.uv_layers.new(name=layer.name).uv.foreach_set("vector", [c for corners, _, _ in rows for _, uv in corners for c in uv])
+    mesh.polygons.foreach_set("material_index", [material for _, material, _ in rows])
+    mesh.polygons.foreach_set("use_smooth", [smooth for _, _, smooth in rows])
+    mesh.update()
 
 
 def _drop_unused_materials(mesh):
