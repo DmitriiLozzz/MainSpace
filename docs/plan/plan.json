@@ -14,7 +14,7 @@
     "branch": "task/b4dd-tech",
     "local": false,
     "session": "session_01KiiAr6eXiFLnEC6Ji5MgN4",
-    "merged": "277d3a1dce20aaa3d66549a217a6e89aecc6dd6a"
+    "merged": "b26ef09ec394122fb35a73225edccbb9b705a431"
   },
   "advisor": {
     "id": "advisor",
@@ -42,9 +42,9 @@
             "PNG и GIF хранятся в git обычными файлами, не ссылками LFS",
             "python3 art/horse/check.py проходит и проверяет число, размер, прозрачность кадров, спрайт-лист и зацикленность GIF"
           ],
-          "state": "planning",
+          "state": "plan_review",
           "returns": 1,
-          "note": "Порядок фаз неверен: на переходе 4→1 стоящие на земле задние ноги скользят вперёд, рывок цикла; ошибка из docs/plan/tech.md",
+          "note": "",
           "checked": "",
           "reviewers": [],
           "need": false,
