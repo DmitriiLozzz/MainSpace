@@ -22,10 +22,11 @@
             "Каждый дефект воспроизводится по описанию, указаны файл:строка и важность; если дефектов нет, так и написано",
             "Файлы вне docs/lead-check/journal.md и docs/plan/1-1.md не изменены"
           ],
-          "state": "waiting",
+          "state": "review",
           "returns": 0,
           "note": "",
-          "checked": ""
+          "checked": "",
+          "plan_ok": true
         },
         {
           "id": "1-2",
@@ -42,10 +43,11 @@
             "Каждый дефект указан с файл:строка, проявлением и важностью; отдельно названо, что нельзя проверить без живого интерфейса",
             "Файлы вне docs/lead-check/panel.md и docs/plan/1-2.md не изменены"
           ],
-          "state": "waiting",
+          "state": "merged",
           "returns": 0,
           "note": "",
-          "checked": ""
+          "checked": "c14f7416158d4a90f337dac1f31bc06599accf01",
+          "plan_ok": true
         }
       ]
     }
