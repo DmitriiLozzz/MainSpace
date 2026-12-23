@@ -1,0 +1,39 @@
+{
+  "name": "MoonPoppy",
+  "title": "Лунный мак",
+  "species": 1,
+  "triangles": 5790,
+  "vertices": 3269,
+  "materials": 1,
+  "height": 100.0,
+  "bottom": 0.0,
+  "size": [
+    34.74,
+    85.6
+  ],
+  "bones": [
+    "root",
+    "body_01",
+    "body_02",
+    "head",
+    "eye_l",
+    "eye_r",
+    "lid_l",
+    "lid_r",
+    "arm_l_01",
+    "arm_l_02",
+    "arm_r_01",
+    "arm_r_02"
+  ],
+  "unweighted": 0,
+  "influences": 2,
+  "library": "70bb87568f17d2362f32465e7ff022c22bab11b0c725ec47f4a9addc2440f84d",
+  "draft": [],
+  "source": "4ebde7ded9d8b394a2b4e81bf8a687624980481b20d5126f45e5386635c0c176",
+  "files": {
+    "SK_MoonPoppy.fbx": "8197e2ade7462e0442bf83c0b52fe0997b0402fa8bef5eb5421935795d502655",
+    "close.png": "acbabe9a8d2d337156a058d5eab6d521ca2808bef95785fddddf0502be661ec2",
+    "sheet.png": "bd352bd810cf9b9b370fefb34df71da1229f5070e5a9fda42363b30cb5ebf316",
+    "battle.png": "bdcadb7366ad98cd39d5c1cfe22f1c97e0b80cf50c66dc9b486d261a1113da31"
+  }
+}
