@@ -14,9 +14,15 @@
   },
   "advisor": {
     "id": "advisor",
-    "state": "new",
-    "first": true
+    "state": "work",
+    "first": true,
+    "branch": "task/f963-advisor",
+    "session": "session_01KiiAr4cAHYYqKJRiV6DNXU",
+    "rounds": 0
   },
   "stages": [],
-  "finished": ""
+  "finished": "",
+  "opened": [
+    "session_01KiiAr4cAHYYqKJRiV6DNXU"
+  ]
 }
