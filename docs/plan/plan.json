@@ -1,7 +1,7 @@
 {
   "goal": "Своя 3D-модель милой мультяшной зелёной жабы для PlantsCollectGame: неподвижная фигурка, готовая к импорту в Unreal.",
   "base": "claude/eager-euler-0vgphk",
-  "conductor": false,
+  "conductor": true,
   "parallel": 3,
   "check": "",
   "workers": "sessions",
