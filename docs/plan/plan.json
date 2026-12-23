@@ -1,7 +1,7 @@
 {
   "goal": "Своя 3D-модель милой мультяшной зелёной жабы для PlantsCollectGame: неподвижная фигурка, готовая к импорту в Unreal.",
   "base": "claude/eager-euler-0vgphk",
-  "conductor": false,
+  "conductor": true,
   "parallel": 3,
   "check": "",
   "workers": "sessions",
@@ -53,10 +53,47 @@
             "Tools/checks/toad.py проверяет FBX, высоту, треугольники и материалы; команда из раздела «Проверка работы» в CLAUDE.md проходит",
             "В отчёте сказано: импорт в Unreal не проверен"
           ],
-          "state": "waiting",
+          "state": "work",
           "returns": 0,
-          "note": "",
-          "checked": ""
+          "note": "План закрывает все пункты, замечаний нет",
+          "checked": "",
+          "reviewers": [],
+          "need": false,
+          "hired": "normal",
+          "branch": "task/0ee1-1-1",
+          "session": "session_01KiiAr7jWdd3FZUDbVia8s1",
+          "plan_ok": true
+        },
+        {
+          "id": "1-2",
+          "title": "Шапочка для жабы",
+          "area": "Арт",
+          "level": "normal",
+          "goal": "Заказчик просит: «Шапочка нужна жабе». Отдельная милая мультяшная шапочка, которая сидит на голове нашей жабы (задача 1-1): скрипт на Python с bpy собирает .blend, FBX для Unreal и картинки. Фасон и цвет заказчик не назвал: выбери сам в стиле жабы и назови выбор в плане. Жабу бери только для чтения: ветка task/0ee1-1-1, план docs/plan/1-1.md, скрипт SourceArt/Toad/build_toad.py; пока её там нет, готовь план и саму шапочку, а посадку проверь, когда жаба появится",
+          "files": [
+            "SourceArt/ToadHat/**",
+            "Tools/checks/toad_hat.py"
+          ],
+          "after": [],
+          "done_when": [
+            "Скрипт с нуля создаёт .blend и FBX шапочки без ошибок, файлы жабы не изменены",
+            "FBX заново открывается в пустой сцене Blender без ошибок, материалы на месте",
+            "Не больше 3 000 треугольников, цвета материалами без текстур",
+            "Шапочка в координатах жабы: при одинаковом положении обеих моделей сидит на голове, не висит в воздухе и не закрывает глаза",
+            "Картинки шапочки на жабе спереди, сбоку, сзади и в три четверти, без дыр и видимого протыкания головой",
+            "Tools/checks/toad_hat.py проверяет FBX, треугольники и материалы; команда из раздела «Проверка работы» в CLAUDE.md проходит",
+            "В отчёте сказано: импорт в Unreal не проверен"
+          ],
+          "state": "work",
+          "returns": 0,
+          "note": "Вливать только после 1-1: без жабы проверка посадки падает",
+          "checked": "",
+          "reviewers": [],
+          "need": false,
+          "hired": "normal",
+          "branch": "task/2115-1-2",
+          "session": "session_01KiiAr87bvJQhDrwdCkrYRu",
+          "plan_ok": true
         }
       ]
     }
@@ -64,10 +101,19 @@
   "finished": "",
   "opened": [
     "session_01KiiAr5SbLhRgeT8Nj8qb43",
-    "session_01KiiAr64ETECpb7y9ecvBvr"
+    "session_01KiiAr64ETECpb7y9ecvBvr",
+    "session_01KiiAr7jWdd3FZUDbVia8s1",
+    "session_01KiiAr51DMv5mqCmbWbR4r2",
+    "session_01KiiAr87bvJQhDrwdCkrYRu",
+    "session_01KiiAr51DbvJLyubZgDpmjC"
   ],
   "asked": "Жаба",
   "final": "",
   "final_session": "",
-  "recheck": ""
+  "recheck": "",
+  "archived": [],
+  "kept": [
+    "session_01KiiAr51DMv5mqCmbWbR4r2",
+    "session_01KiiAr51DbvJLyubZgDpmjC"
+  ]
 }
