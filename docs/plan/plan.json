@@ -68,7 +68,7 @@
       ]
     }
   ],
-  "finished": "",
+  "finished": "Объект «Мороженое» (AIceCream) и инструкция docs/icecream.md готовы и проверены по коду. Сборка, перетаскивание и вид в Unreal 5.7 не проверены: их проверяет пользователь.",
   "opened": [
     "session_01KiiAr4cAHYYqKJRiV6DNXU",
     "session_01KiiAr51SFvP7FJphRpWSrg",
@@ -78,14 +78,18 @@
     "session_01KiiAr4MgPwQipztV8FAZwH"
   ],
   "asked": "Мороженое",
-  "final": "",
+  "final": "pass",
   "final_session": "session_01KiiAr4MgPwQipztV8FAZwH",
   "recheck": "",
   "archived": [
     "session_01KiiAr5VuXSeqErdP1ppD8p",
-    "session_01KiiAr855NdiuxtxWhs4P2V"
+    "session_01KiiAr855NdiuxtxWhs4P2V",
+    "session_01KiiAr4cAHYYqKJRiV6DNXU",
+    "session_01KiiAr51SFvP7FJphRpWSrg"
   ],
   "kept": [
-    "session_01KiiAr5CPZnGnx4sR88noY9"
-  ]
+    "session_01KiiAr5CPZnGnx4sR88noY9",
+    "session_01KiiAr4MgPwQipztV8FAZwH"
+  ],
+  "final_sha": "cd3d4d6bf94f3a2aa138d6b12c6cacc1c61b66d1"
 }
