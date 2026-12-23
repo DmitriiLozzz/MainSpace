@@ -74,13 +74,17 @@
     "session_01KiiAr51SFvP7FJphRpWSrg",
     "session_01KiiAr5VuXSeqErdP1ppD8p",
     "session_01KiiAr5CPZnGnx4sR88noY9",
-    "session_01KiiAr855NdiuxtxWhs4P2V"
+    "session_01KiiAr855NdiuxtxWhs4P2V",
+    "session_01KiiAr4MgPwQipztV8FAZwH"
   ],
   "asked": "Мороженое",
   "final": "",
-  "final_session": "",
+  "final_session": "session_01KiiAr4MgPwQipztV8FAZwH",
   "recheck": "",
-  "archived": [],
+  "archived": [
+    "session_01KiiAr5VuXSeqErdP1ppD8p",
+    "session_01KiiAr855NdiuxtxWhs4P2V"
+  ],
   "kept": [
     "session_01KiiAr5CPZnGnx4sR88noY9"
   ]
