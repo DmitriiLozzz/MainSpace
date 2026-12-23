@@ -1,0 +1,35 @@
+{
+  "goal": "Проверка Плагина: убедиться, что навык lead и панель lead-panel работают в проекте PlantsCollectGame",
+  "base": "claude/sleepy-ritchie-ng4dcp",
+  "conductor": true,
+  "parallel": 3,
+  "check": "python3 .claude/skills/lead/test_lead.py && python3 -m json.tool PlantsCollectGame.uproject",
+  "stages": [
+    {
+      "title": "Проверка плагина в проекте",
+      "tasks": [
+        {
+          "id": "1-1",
+          "title": "Отчёт о проверке плагина",
+          "goal": "Есть короткий отчёт docs/plugin-check.md на русском: что в плагине лида проверено запуском именно в этом проекте, что работает, какие есть дефекты и ограничения. Известный факт от лида: после установки в уже открытую облачную сессию навык lead не найден инструментом Skill (Unknown skill: lead). Сам плагин не чинить.",
+          "files": [
+            "docs/plugin-check.md"
+          ],
+          "after": [],
+          "done_when": [
+            "В отчёте указаны точные команды и фактические итоги test_lead.py, claude plugin test и claude plugin validate",
+            "Проверено и описано, как панель читает настоящий docs/plan/plan.json этого проекта (разбор функциями из hooks/project.ts)",
+            "Каждый найденный дефект подтверждён командой или ссылкой файл:строка",
+            "Отдельно перечислено, что в облаке не проверено, включая вид панели в приложении и сборку Unreal"
+          ],
+          "state": "merged",
+          "returns": 0,
+          "note": "",
+          "checked": "87f0fc26dda35dec163cd1655d13bfd6ca2775e9",
+          "plan_ok": true
+        }
+      ]
+    }
+  ],
+  "finished": "Плагин лида установлен и проверен в проекте: скрипт, тесты панели и чтение плана работают, дефектов не найдено. Не проверены вид панели в приложении, подключение Stop-хука, Windows и сборка Unreal. Отчёт: docs/plugin-check.md"
+}
