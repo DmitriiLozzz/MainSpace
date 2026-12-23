@@ -18,3 +18,7 @@ Saved/
 # OS
 .DS_Store
 Thumbs.db
+
+# Ship: files made by Art/Ship/build.py
+Art/Ship/out/
+__pycache__/
