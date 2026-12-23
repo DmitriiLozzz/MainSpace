@@ -1,5 +1,7 @@
 import type { Register } from 'claude-code'
 
+import { MEADOW } from './meadow'
+
 const PANE = { id: 'project-panel', title: 'Пульт' }
 
 const GROUPS = [
@@ -42,31 +44,45 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE.id }, ($, e) => {
+    // The terminal has no Svg: there the panel keeps its plain look.
     const { Box, Text, Button } = $.ui.resolve(e)
+    const hasScene = e.surface !== 'terminal'
+    let scene = null
+    if (e.surface !== 'terminal') {
+      const { Svg } = $.ui.resolve(e)
+      scene = (
+        <Box position="absolute" top={0} left={0} right={0}>
+          <Svg source={MEADOW} alt="Вечерний луг с цветами" />
+        </Box>
+      )
+    }
 
     return (
-      <Box flexDirection="column" gap={1}>
-        {GROUPS.map(group => (
-          <Box flexDirection="column" gap={1}>
-            <Text bold>{group.title}</Text>
-            <Box flexDirection="row" flexWrap="wrap" gap={1}>
-              {group.actions.map(action => (
-                <Button
-                  key={action.label}
-                  label={action.label}
-                  onPress={() => {
-                    $.ui.toast(`Отправлено: ${action.label}`)
-                    void $.prompt.submit({
-                      text: action.text,
-                      asUser: true,
-                      consent: `Нажата кнопка «${action.label}»`,
-                    })
-                  }}
-                />
-              ))}
+      <Box flexDirection="column" position="relative" minHeight={hasScene ? 40 : undefined}>
+        {scene}
+        <Box flexDirection="column" gap={1} padding={1}>
+          {GROUPS.map(group => (
+            <Box flexDirection="column" gap={1}>
+              <Text bold color={hasScene ? '#fff6d8' : undefined}>{group.title}</Text>
+              <Box flexDirection="row" flexWrap="wrap" gap={1}>
+                {group.actions.map(action => (
+                  <Button
+                    key={action.label}
+                    label={action.label}
+                    onPress={() => {
+                      $.ui.toast(`Отправлено: ${action.label}`)
+                      void $.prompt.submit({
+                        text: action.text,
+                        asUser: true,
+                        consent: `Нажата кнопка «${action.label}»`,
+                      })
+                    }}
+                  />
+                ))}
+              </Box>
             </Box>
-          </Box>
-        ))}
+          ))}
+        </Box>
       </Box>
     )
   })

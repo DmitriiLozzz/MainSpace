@@ -16,6 +16,8 @@ test('a button sends its request, on every surface', async ($, on) => {
   })
   for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
     const ui = await $.ui.mount({ ...PANE, surface })
+    const scene = await ui.find({ type: 'Svg' })
+    expect(scene !== undefined).toBe(surface !== 'terminal')
     await ui.press({ key: 'Хватит следить' })
     await ui.unmount()
   }
