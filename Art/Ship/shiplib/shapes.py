@@ -26,8 +26,8 @@ def circle(r, n=24, start=0.0):
 
 
 class Builder:
-    def __init__(self, name):
-        self.name = name
+    def __init__(self, name, prefix="SM_Ship_"):
+        self.name, self.prefix = name, prefix
         self.bm = bmesh.new()
         self.uv = self.bm.loops.layers.uv.new("UVMap")
         self.stack = [Matrix.Identity(4)]
@@ -169,22 +169,23 @@ class Builder:
         self._take(bm, color)
 
     def loft(self, rings, colors, cap=True):
-        """Поверхность через кольца с равным числом точек. colors: имя или список по участкам."""
+        """Поверхность через кольца с равным числом точек. colors: имя, список по участкам или функция(участок, точка) -> имя."""
         bm = bmesh.new()
         rows = [[bm.verts.new(p) for p in ring] for ring in rings]
         paint = {}
-        n = len(rows[0])
+        n, last = len(rows[0]), len(rows) - 2
+        pick = colors if callable(colors) else (lambda k, i: colors if isinstance(colors, str) else colors[k])
         for k, (a, b) in enumerate(zip(rows, rows[1:])):
             for i in range(n):
                 j = (i + 1) % n
-                paint[bm.faces.new((a[i], a[j], b[j], b[i]))] = colors if isinstance(colors, str) else colors[k]
+                paint[bm.faces.new((a[i], a[j], b[j], b[i]))] = pick(k, i)
         if cap is True:
-            paint[bm.faces.new(rows[0])] = colors if isinstance(colors, str) else colors[0]
-            paint[bm.faces.new(rows[-1])] = colors if isinstance(colors, str) else colors[-1]
+            paint[bm.faces.new(rows[0])] = pick(0, 0)
+            paint[bm.faces.new(rows[-1])] = pick(last, 0) if callable(colors) or isinstance(colors, str) else colors[-1]
         elif cap == "loop":
             for i in range(n):
                 j = (i + 1) % n
-                paint[bm.faces.new((rows[-1][i], rows[-1][j], rows[0][j], rows[0][i]))] = colors if isinstance(colors, str) else colors[-1]
+                paint[bm.faces.new((rows[-1][i], rows[-1][j], rows[0][j], rows[0][i]))] = pick(last, i) if callable(colors) or isinstance(colors, str) else colors[-1]
         self._take(bm, lambda f: paint[f])
 
     def sheet(self, grid, thickness, color):
@@ -232,7 +233,7 @@ class Builder:
 
     def finish(self, location=(0, 0, 0), weighted=True):
         """Один объект с масштабом 1 и тремя материалами."""
-        mesh = bpy.data.meshes.new("SM_Ship_" + self.name)
+        mesh = bpy.data.meshes.new(self.prefix + self.name)
         for material in palette.materials():
             mesh.materials.append(material)
         self.bm.to_mesh(mesh)

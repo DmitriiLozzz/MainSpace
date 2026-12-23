@@ -83,6 +83,19 @@ COLORS = {
     "teal": ((0.05, 0.40, 0.38), MATTE),
     "leather": ((0.34, 0.09, 0.05), MATTE),
     "grey": ((0.22, 0.23, 0.30), MATTE),
+    # кабина капитана
+    "cab_wall": ((0.13, 0.36, 0.62), MATTE),
+    "cab_wall_b": ((0.16, 0.42, 0.70), MATTE),
+    "cab_wood": ((0.60, 0.31, 0.12), MATTE),
+    "cab_wood_b": ((0.68, 0.37, 0.15), MATTE),
+    "cab_beam": ((0.40, 0.18, 0.07), MATTE),
+    "cab_floor": ((0.46, 0.23, 0.10), MATTE),
+    "cab_floor_b": ((0.54, 0.28, 0.12), MATTE),
+    "cab_red": ((0.50, 0.03, 0.10), MATTE),
+    "cab_gold": ((0.95, 0.52, 0.07), MATTE),
+    "cab_brass": ((0.74, 0.36, 0.07), MATTE),
+    "cab_mint": ((0.30, 0.68, 0.42), MATTE),
+    "cab_violet": ((0.40, 0.22, 0.72), MATTE),
 }
 _INDEX = {name: i for i, name in enumerate(COLORS)}
 
