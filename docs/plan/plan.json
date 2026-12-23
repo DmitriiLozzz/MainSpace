@@ -46,7 +46,12 @@
           "returns": 1,
           "note": "",
           "checked": "",
-          "reviewers": [],
+          "reviewers": [
+            {
+              "session": "session_01KiiAr5urBQrvxoBRszjsqt",
+              "ok": false
+            }
+          ],
           "need": false,
           "hired": "hard",
           "branch": "task/eaa8-1-1",
@@ -59,7 +64,8 @@
   "opened": [
     "session_01KiiAr6eXiFLnEC6Ji5MgN4",
     "session_01KiiAr7o3xMar73Ak5n2T4P",
-    "session_01KiiAr4dNTNiZH54gzjtgqi"
+    "session_01KiiAr4dNTNiZH54gzjtgqi",
+    "session_01KiiAr5urBQrvxoBRszjsqt"
   ],
   "final": "",
   "final_session": "",
