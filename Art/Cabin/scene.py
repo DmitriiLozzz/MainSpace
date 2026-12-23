@@ -42,10 +42,11 @@ def add_lights():
     """Свет только для рендера: в игру не экспортируется."""
     warm, sky = (1.0, 0.86, 0.66), (0.55, 0.75, 1.0)
     stage.light("Ceiling", "AREA", (-0.7, 0, 3.3), (0.4, 0, 0), 30, warm, shape="RECTANGLE", size=2.2, size_y=2.4)
-    stage.light("Key", "AREA", (-1.6, 0.4, 3.0), (2.2, 0, 1.0), 82, warm, size=1.6)
+    stage.light("Key", "AREA", (-1.6, 0.4, 3.0), (2.2, 0, 1.0), 38, warm, size=1.6)
+    stage.light("Front", "AREA", (-1.15, 0, 1.9), (2.2, 0, 0.8), 34, warm, size=1.0)
     stage.light("Window", "AREA", (2.55, 0, 2.6), (0.6, 0, 0.2), 30, sky, shape="RECTANGLE", size=2.6, size_y=1.2)
     for s, tint in ((1, (0.80, 1.0, 0.72)), (-1, (0.86, 0.74, 1.0))):
-        stage.light(f"Side{s}", "AREA", (0.7, s * 0.5, 2.7), (2.3, s * 1.2, 1.4), 24, tint, size=0.8)
+        stage.light(f"Side{s}", "AREA", (1.2, s * 0.6, 2.65), (2.3, s * 1.2, 1.4), 16, tint, size=0.8)
         stage.light(f"Lantern{s}", "POINT", (1.72, s * 1.02, 2.78), (0, 0, 0), 9, (1.0, 0.62, 0.22), shadow_soft_size=0.12)
 
 
