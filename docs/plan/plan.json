@@ -47,7 +47,8 @@
             "Art/Cabin/**",
             "Art/Ship/shiplib/**",
             "Content/Python/**",
-            "Config/DefaultGame.ini"
+            "Config/DefaultGame.ini",
+            "Plugins/CabinTools/CabinTools.uplugin"
           ],
           "after": [],
           "done_when": [
@@ -60,10 +61,11 @@
             "Есть команда экспорта из cabin.blend после ручных правок, без пересборки скриптами",
             "Обе проверки check.py завершаются с кодом 0"
           ],
-          "state": "waiting",
-          "returns": 0,
+          "state": "merged",
+          "returns": 1,
           "note": "",
-          "checked": ""
+          "checked": "088a7a603d36ea4c3cfd12e3e6cdc6dedb24d19c",
+          "plan_ok": true
         },
         {
           "id": "2-2",
@@ -83,10 +85,11 @@
             "Код не меняет формат сохранения и правила боя",
             "Каждый новый вызов API движка сверен с документацией или уже используется в проекте; чистая логика (луч и коробка, угол обзора, переходы) проверена компиляцией g++ и тестом; в отчёте прямо сказано, что сборка в Unreal не проверена"
           ],
-          "state": "waiting",
+          "state": "review",
           "returns": 0,
           "note": "",
-          "checked": ""
+          "checked": "",
+          "plan_ok": true
         }
       ]
     },
