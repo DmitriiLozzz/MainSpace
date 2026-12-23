@@ -10,10 +10,11 @@
   "lessons": [],
   "tech": {
     "id": "tech",
-    "state": "work",
+    "state": "ready",
     "branch": "task/9b7b-tech",
     "local": false,
-    "session": "session_01KiiAr64ETECpb7y9ecvBvr"
+    "session": "session_01KiiAr64ETECpb7y9ecvBvr",
+    "merged": "b46086414b904058d63633fadbb9e14cd786c20e"
   },
   "advisor": {
     "id": "advisor",
@@ -29,7 +30,37 @@
     "name": "Мультяшная 3D-жаба",
     "goal": "Своя 3D-модель милой мультяшной зелёной жабы для PlantsCollectGame: неподвижная фигурка, готовая к импорту в Unreal."
   },
-  "stages": [],
+  "stages": [
+    {
+      "title": "Модель жабы",
+      "tasks": [
+        {
+          "id": "1-1",
+          "title": "Мультяшная 3D-жаба",
+          "area": "Арт",
+          "level": "normal",
+          "goal": "Скрипт на Python с bpy с нуля собирает милую зелёную сидящую жабу: .blend, FBX для Unreal и четыре картинки, как описано в docs/plan/brief.md",
+          "files": [
+            "SourceArt/Toad/**",
+            "Tools/checks/toad.py"
+          ],
+          "after": [],
+          "done_when": [
+            "Скрипт с нуля создаёт .blend и FBX без ошибок",
+            "FBX заново открывается в пустой сцене Blender без ошибок, материалы на месте",
+            "Высота 27–33 см, не больше 10 000 треугольников, низ стоит на нуле",
+            "Картинки спереди, сбоку, сзади и в три четверти: видна милая зелёная жаба, большие глаза, круглое тело, светлое брюшко, без дыр и оторванных частей",
+            "Tools/checks/toad.py проверяет FBX, высоту, треугольники и материалы; команда из раздела «Проверка работы» в CLAUDE.md проходит",
+            "В отчёте сказано: импорт в Unreal не проверен"
+          ],
+          "state": "waiting",
+          "returns": 0,
+          "note": "",
+          "checked": ""
+        }
+      ]
+    }
+  ],
   "finished": "",
   "opened": [
     "session_01KiiAr5SbLhRgeT8Nj8qb43",
