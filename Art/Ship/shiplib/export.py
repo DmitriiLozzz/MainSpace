@@ -5,8 +5,8 @@ from pathlib import Path
 import bpy
 
 
-def write_fbx(obj, path):
-    """Один объект в один файл. Место объекта в сцене в файл не попадает."""
+def write_fbx(obj, path, embed=True):
+    """Один объект в один файл. Место объекта в сцене в файл не попадает. embed: положить палитру внутрь."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     place = obj.location.copy()
@@ -16,7 +16,7 @@ def write_fbx(obj, path):
     bpy.context.view_layer.objects.active = obj
     bpy.ops.export_scene.fbx(
         filepath=str(path), use_selection=True, object_types={"MESH"}, apply_unit_scale=True, apply_scale_options="FBX_SCALE_NONE",
-        mesh_smooth_type="FACE", use_tspace=False, bake_anim=False, path_mode="COPY", embed_textures=True, axis_forward="-Z", axis_up="Y")
+        mesh_smooth_type="FACE", use_tspace=False, bake_anim=False, path_mode="COPY" if embed else "STRIP", embed_textures=embed, axis_forward="-Z", axis_up="Y")
     obj.location = place
     print("FBX:", path, f"{path.stat().st_size / 1e6:.2f} МБ")
 
