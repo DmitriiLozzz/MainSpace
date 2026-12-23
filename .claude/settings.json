@@ -2,24 +2,24 @@
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "permissions": {
     "allow": [
+      "Bash",
+      "PowerShell",
       "Edit",
       "Write",
+      "NotebookEdit",
       "WebSearch",
-      "WebFetch(domain:dev.epicgames.com)",
-      "Bash(git status *)",
-      "Bash(git diff *)",
-      "Bash(git log *)",
-      "Bash(git show *)",
-      "Bash(git add *)",
-      "Bash(git commit *)",
-      "Bash(git lfs ls-files *)",
-      "Bash(python3 Scripts/check_project.py)",
-      "Bash(powershell -ExecutionPolicy Bypass -File Scripts/ue.ps1 *)"
+      "WebFetch",
+      "Agent",
+      "Skill",
+      "mcp__unreal-mcp"
     ],
     "deny": [
       "Edit(**/*.uasset)",
       "Edit(**/*.umap)"
     ]
+  },
+  "worktree": {
+    "baseRef": "head"
   },
   "hooks": {
     "PostToolUse": [
