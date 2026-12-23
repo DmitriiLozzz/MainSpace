@@ -2,7 +2,7 @@
 name: ue-build
 description: Сборка, запуск тестов и открытие редактора Unreal для PlantsCollectGame. Используй, когда нужно скомпилировать, прогнать тесты или исправить ошибки сборки.
 ---
-Нужны Windows, UE 5.7 и Visual Studio с C++. В облачном контейнере движка нет: выполни только `python3 Scripts/check_project.py` и скажи, что сборка не проверена.
+Нужны Windows, UE 5.8 и Visual Studio с C++. В облачном контейнере движка нет: выполни только `python3 Scripts/check_project.py` и скажи, что сборка не проверена.
 
 ```bash
 powershell -ExecutionPolicy Bypass -File Scripts/ue.ps1 build

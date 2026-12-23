@@ -7,4 +7,4 @@ description: Добавление игровой механики или кла�
 3. Напиши C++ по правилам из `CLAUDE.md`. Настраиваемое — `EditDefaultsOnly`, для Blueprint — `BlueprintCallable` и `BlueprintAssignable`. Добавь нужные модули в `Build.cs`.
 4. Для логики, не зависящей от уровня, добавь тест в `Source/PlantsCollectGame/Tests/` под `#if WITH_DEV_AUTOMATION_TESTS`; имя начинается с `PlantsCollectGame.`, чтобы его нашёл `ue.ps1 test`.
 5. Проверь: `python3 Scripts/check_project.py`, затем навык `ue-build`, если доступен Windows с движком. Крупные изменения отдай агенту `ue-reviewer`.
-6. В конце перечисли шаги в редакторе: какие Blueprint, Data Asset, Input Action создать, от чего наследовать, какие поля заполнить и как проверить в PIE. Скажи, проверялась ли сборка.
+6. Если доступен `unreal-mcp`, создай и настрой ассеты через него. Иначе перечисли шаги в редакторе: какие Blueprint, Data Asset, Input Action создать, от чего наследовать, какие поля заполнить и как проверить в PIE. Скажи, проверялась ли сборка.
