@@ -35,23 +35,23 @@ namespace CabinLayout
 
 	inline const FView SeatView{FVector(-105.0, 0.0, 162.0), FVector(200.0, 0.0, 122.0), 64.0};
 	inline const FView HelmView{FVector(-50.0, 0.0, 125.0), FVector(66.0, 0.0, 74.0), 56.0};
-	inline const FView GardenView{FVector(18.0, -50.0, 180.0), FVector(205.0, -113.0, 128.0), 50.0};
-	inline const FView CommsView{FVector(18.0, 50.0, 180.0), FVector(205.0, 113.0, 128.0), 50.0};
+	inline const FView GardenView{FVector(12.0, -48.0, 182.0), FVector(205.0, -112.0, 136.0), 50.0};
+	inline const FView CommsView{FVector(12.0, 48.0, 182.0), FVector(205.0, 112.0, 136.0), 50.0};
 
-	inline const FClickBox HelmBox{FVector(66.0, 0.0, 74.0), FVector(10.0, 42.0, 42.0), 0.0};
-	inline const FClickBox GardenBox{FVector(227.18, -118.97, 163.0), FVector(30.0, 56.0, 77.0), -20.0};
-	inline const FClickBox CommsBox{FVector(227.18, 118.97, 163.0), FVector(30.0, 56.0, 77.0), 20.0};
+	inline const FClickBox HelmBox{FVector(64.0, 0.0, 71.0), FVector(7.0, 43.0, 43.0), 0.0};
+	inline const FClickBox GardenBox{FVector(227.18, -118.97, 173.0), FVector(32.0, 56.0, 83.0), -20.0};
+	inline const FClickBox CommsBox{FVector(227.18, 118.97, 171.0), FVector(31.0, 56.0, 81.0), 20.0};
 
 	/** SM_Cabin_Wheel stands here and turns around X. The other meshes stand at the origin. */
-	inline const FVector WheelAxis = FVector(66.0, 0.0, 74.0);
+	inline const FVector WheelAxis = FVector(64.0, 0.0, 71.0);
 
 	/** Upper shelf left to right, then the lower shelf. */
 	inline const FPot Pots[6] = {
-		{FVector(228.45, -159.34, 180.0), 160.0},
-		{FVector(241.28, -124.1, 180.0), 160.0},
-		{FVector(254.1, -88.87, 180.0), 160.0},
-		{FVector(201.2, -149.42, 110.0), 160.0},
-		{FVector(214.03, -114.19, 110.0), 160.0},
-		{FVector(226.85, -78.95, 110.0), 160.0},
+		{FVector(228.45, -159.34, 179.0), 160.0},
+		{FVector(241.28, -124.1, 179.0), 160.0},
+		{FVector(254.1, -88.87, 179.0), 160.0},
+		{FVector(201.2, -149.42, 112.0), 160.0},
+		{FVector(214.03, -114.19, 112.0), 160.0},
+		{FVector(226.85, -78.95, 112.0), 160.0},
 	};
 }

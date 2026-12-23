@@ -41,8 +41,8 @@ def build():
 def add_lights():
     """Свет только для рендера: в игру не экспортируется."""
     warm, sky = (1.0, 0.86, 0.66), (0.55, 0.75, 1.0)
-    stage.light("Ceiling", "AREA", (0.9, 0, 3.2), (0.9, 0, 0), 45, warm, shape="RECTANGLE", size=2.2, size_y=2.4)
-    stage.light("Key", "AREA", (-1.6, 0.4, 3.0), (2.2, 0, 1.0), 75, warm, size=1.6)
+    stage.light("Ceiling", "AREA", (-0.7, 0, 3.3), (0.4, 0, 0), 30, warm, shape="RECTANGLE", size=2.2, size_y=2.4)
+    stage.light("Key", "AREA", (-1.6, 0.4, 3.0), (2.2, 0, 1.0), 82, warm, size=1.6)
     stage.light("Window", "AREA", (2.55, 0, 2.6), (0.6, 0, 0.2), 30, sky, shape="RECTANGLE", size=2.6, size_y=1.2)
     for s, tint in ((1, (0.80, 1.0, 0.72)), (-1, (0.86, 0.74, 1.0))):
         stage.light(f"Side{s}", "AREA", (0.7, s * 0.5, 2.7), (2.3, s * 1.2, 1.4), 24, tint, size=0.8)
@@ -53,7 +53,7 @@ def add_backdrop():
     """Яркая туманность, звёзды и планета с кольцом прямо за окном."""
     stage.space_world(((0.010, 0.022, 0.10), (0.035, 0.06, 0.26), (0.30, 0.06, 0.34)), scale=2.6, fill_strength=0.5)
     stage.stars(lambda rnd: (300 + rnd.uniform(-8, 8), rnd.uniform(-170, 170), rnd.uniform(-60, 190)), sizes=(0.22, 0.3, 0.3, 0.45, 0.7), seed=11)
-    stage.planet("Planet", (270, -26, 72), 30, (0.78, 0.24, 0.72), (0.95, 0.50, 0.30), (-0.75, 0.55, 0.5))
+    stage.planet("Planet", (270, -22, 62), 26, (0.78, 0.24, 0.72), (0.95, 0.50, 0.30), (-0.75, 0.55, 0.5))
     stage.planet("Moon", (280, 58, 92), 8, (0.25, 0.65, 0.85), (0.15, 0.4, 0.6), (-0.75, -0.3, 0.5))
 
 

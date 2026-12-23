@@ -91,7 +91,9 @@ COLORS = {
     "cab_beam": ((0.40, 0.18, 0.07), MATTE),
     "cab_floor": ((0.46, 0.23, 0.10), MATTE),
     "cab_floor_b": ((0.54, 0.28, 0.12), MATTE),
-    "cab_red": ((0.62, 0.05, 0.13), MATTE),
+    "cab_red": ((0.50, 0.03, 0.10), MATTE),
+    "cab_gold": ((0.95, 0.52, 0.07), MATTE),
+    "cab_brass": ((0.74, 0.36, 0.07), MATTE),
     "cab_mint": ((0.30, 0.68, 0.42), MATTE),
     "cab_violet": ((0.40, 0.22, 0.72), MATTE),
 }

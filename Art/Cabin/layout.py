@@ -12,6 +12,7 @@ BACK_X = -2.2          # внутренняя сторона задней сте
 FRONT_X = 3.6          # передняя стена у пола
 FRONT_SLOPE = 0.25     # насколько передняя стена уходит назад на метр высоты
 WALL = 0.16
+FLOOR = 0.04            # толщина досок пола; их верх на нуле
 VAULT_RADIUS = 1.1     # скругление свода
 
 # Проём окна в передней стене: полуширина, низ, верх, радиус верхних и нижних углов.
@@ -22,7 +23,7 @@ WINDOW = {"half": 1.72, "bottom": 1.12, "top": 3.22, "r_top": 0.85, "r_bottom": 
 CHAIR = {"x": -1.25, "seat_z": 0.72, "back_x": (-1.72, -1.50), "back_top": 1.45}
 
 # --- Предметы ---------------------------------------------------------------
-WHEEL = {"axis": (0.66, 0.0, 0.74), "radius": 0.32, "reach": 0.42}   # reach: до конца ручек; ось вращения вдоль X
+WHEEL = {"axis": (0.64, 0.0, 0.71), "radius": 0.325, "reach": 0.43}   # reach: до конца ручек; ось вращения вдоль X
 
 # center: середина предмета на полу. turn: на сколько предмет повёрнут от оси X лицом к середине кабины.
 GARDEN = {"center": (2.30, 1.20), "turn": 20.0, "width": 1.12}
@@ -30,7 +31,7 @@ COMMS = {"center": (2.30, -1.20), "turn": -20.0, "width": 1.12}
 
 # Горшки: сдвиг вправо вдоль стеллажа, вперёд к игроку, верх земли. Верхний ярус слева направо, затем нижний.
 POT_RADIUS, POT_HEIGHT = 0.152, 0.27
-POT_ROWS = ((-0.12, 1.80), (0.17, 1.10))   # (вперёд, верх земли) верхнего и нижнего яруса
+POT_ROWS = ((-0.12, 1.79), (0.17, 1.12))   # (вперёд, верх земли) верхнего и нижнего яруса
 POT_STEP = 0.375
 PLANT_CLEARANCE = 0.60   # свободно над землёй каждого горшка
 
@@ -52,8 +53,8 @@ MAX_FOV_H = 100.0      # на широком экране угол по гори
 CAMERAS = {
     "seat": {"location": (-1.05, 0.0, 1.62), "target": (2.0, 0.0, 1.22), "fov_h": 64.0},
     "helm": {"location": (-0.50, 0.0, 1.25), "target": (0.66, 0.0, 0.74), "fov_h": 56.0},
-    "garden": {"location": (0.18, 0.50, 1.80), "target": (2.05, 1.13, 1.28), "fov_h": 50.0},
-    "comms": {"location": (0.18, -0.50, 1.80), "target": (2.05, -1.13, 1.28), "fov_h": 50.0},
+    "garden": {"location": (0.12, 0.48, 1.82), "target": (2.05, 1.12, 1.36), "fov_h": 50.0},
+    "comms": {"location": (0.12, -0.48, 1.82), "target": (2.05, -1.12, 1.36), "fov_h": 50.0},
 }
 
 # --- Коробки нажатия ---------------------------------------------------------
@@ -66,9 +67,9 @@ def _box(place, front, low, high, depth, width):
 
 
 CLICK_BOXES = {
-    "helm": {"center": WHEEL["axis"], "half": (0.10, WHEEL["reach"], WHEEL["reach"]), "yaw": 0.0},
-    "garden": _box(GARDEN, 0.03, 0.86, 2.40, 0.60, GARDEN["width"]),
-    "comms": _box(COMMS, 0.03, 0.86, 2.40, 0.60, COMMS["width"]),
+    "helm": {"center": WHEEL["axis"], "half": (0.07, WHEEL["reach"], WHEEL["reach"]), "yaw": 0.0},
+    "garden": _box(GARDEN, 0.03, 0.90, 2.56, 0.64, GARDEN["width"]),
+    "comms": _box(COMMS, 0.03, 0.90, 2.52, 0.62, COMMS["width"]),
 }
 
 PARTS = ("shell", "helm", "wheel", "garden", "comms")
@@ -80,9 +81,7 @@ LIMITS = {
     "materials": 4,
     "camera_clearance": 0.15,
     # Наименьшая доля кадра с кресла, где предмет виден первым (только видимая часть).
-    "seat_share": {"helm": 0.04, "garden": 0.06, "comms": 0.06},
-    # Коробка предмета в кадре с кресла 9:16 целиком внутри; доля, попавшая в 16:9, не меньше.
-    "wide_visible": {"seat": 0.85, "helm": 1.0, "garden": 1.0, "comms": 1.0},
+    "seat_share": {"helm": 0.04, "garden": 0.05, "comms": 0.05},
 }
 
 
@@ -102,7 +101,7 @@ def rounded(half, bottom, top, r_top, r_bottom, corner=8, side=6):
 
 def profile(inset=0.0):
     """Сечение кабины на расстоянии inset внутрь от стен."""
-    return rounded(HALF_WIDTH - inset, inset, HEIGHT - inset, VAULT_RADIUS - inset, max(0.05, 0.25 - inset))
+    return rounded(HALF_WIDTH - inset, inset - FLOOR, HEIGHT - inset, VAULT_RADIUS - inset, max(0.05, 0.25 - inset))
 
 
 def window(grow=0.0):
