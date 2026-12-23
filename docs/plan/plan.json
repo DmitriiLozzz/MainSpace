@@ -30,20 +30,18 @@
             "Art/Plants/check.py работает на чистом Python 3 без Blender и сторонних модулей быстрее 20 секунд, проверяет наличие и согласованность файлов каждого вида и бюджет, при нарушении завершается ошибкой, а с указателями Git LFS вместо файлов не ломается",
             "Бинарные файлы отправлены на GitHub через Git LFS, и свежий клон ветки получает их содержимое"
           ],
-          "state": "review",
+          "state": "approved",
           "returns": 1,
           "note": "",
-          "checked": "",
-          "reviewers": [
-            {
-              "session": "session_01KiiAr85CZamqtngYZCGiZG",
-              "ok": false
-            }
-          ],
+          "checked": "9f78510b8d747d0b0f38621eea18cf71b08c765b",
+          "reviewers": [],
           "hired": "hard",
           "branch": "task/f84f-1-1",
           "session": "session_01KiiAr4YbiGwdYN6JzyNgAB",
-          "plan_ok": true
+          "plan_ok": true,
+          "judges": [
+            "session_01KiiAr85CZamqtngYZCGiZG"
+          ]
         },
         {
           "id": "1-2",
