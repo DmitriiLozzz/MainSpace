@@ -42,16 +42,11 @@
             "PNG и GIF хранятся в git обычными файлами, не ссылками LFS",
             "python3 art/horse/check.py проходит и проверяет число, размер, прозрачность кадров, спрайт-лист и зацикленность GIF"
           ],
-          "state": "plan_review",
-          "returns": 0,
-          "note": "",
+          "state": "planning",
+          "returns": 1,
+          "note": "Порядок фаз неверен: на переходе 4→1 стоящие на земле задние ноги скользят вперёд, рывок цикла; ошибка из docs/plan/tech.md",
           "checked": "",
-          "reviewers": [
-            {
-              "session": "session_01KiiAr4dNTNiZH54gzjtgqi",
-              "ok": false
-            }
-          ],
+          "reviewers": [],
           "need": false,
           "hired": "hard",
           "branch": "task/eaa8-1-1",
