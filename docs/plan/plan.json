@@ -1,0 +1,21 @@
+{
+  "goal": "Хочу простую анимацию бега мультяшной лошади в 4 кадра",
+  "base": "claude/dreamy-galileo-tknrmu",
+  "conductor": true,
+  "parallel": 3,
+  "check": "",
+  "workers": "sessions",
+  "lead": "session_01KiiAr98fgskGo8tv7DJDJD",
+  "start": "e18f27b9246a362fac59d639ff2f2d47bd5af636",
+  "lessons": [],
+  "tech": {
+    "id": "tech",
+    "state": "new"
+  },
+  "advisor": {
+    "id": "advisor",
+    "state": "off"
+  },
+  "stages": [],
+  "finished": ""
+}
