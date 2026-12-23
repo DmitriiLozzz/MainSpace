@@ -47,14 +47,18 @@
           "note": "",
           "checked": "",
           "reviewers": [],
-          "need": false
+          "need": false,
+          "hired": "hard",
+          "branch": "task/eaa8-1-1",
+          "session": "session_01KiiAr7o3xMar73Ak5n2T4P"
         }
       ]
     }
   ],
   "finished": "",
   "opened": [
-    "session_01KiiAr6eXiFLnEC6Ji5MgN4"
+    "session_01KiiAr6eXiFLnEC6Ji5MgN4",
+    "session_01KiiAr7o3xMar73Ak5n2T4P"
   ],
   "final": "",
   "final_session": "",
