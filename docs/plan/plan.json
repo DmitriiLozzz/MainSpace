@@ -22,10 +22,10 @@
             "Каждый дефект воспроизводится по описанию, указаны файл:строка и важность; если дефектов нет, так и написано",
             "Файлы вне docs/lead-check/journal.md и docs/plan/1-1.md не изменены"
           ],
-          "state": "review",
+          "state": "merged",
           "returns": 0,
           "note": "",
-          "checked": "",
+          "checked": "faab9e7349c47eb272076a68cffc66eb469e1157",
           "plan_ok": true
         },
         {
