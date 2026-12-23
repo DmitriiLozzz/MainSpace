@@ -96,11 +96,15 @@
   "final_session": "",
   "recheck": "",
   "archived": [
-    "session_01KiiAr85CZamqtngYZCGiZG"
+    "session_01KiiAr85CZamqtngYZCGiZG",
+    "session_01KiiAr4o3dLzVcHWNWEAwhQ"
   ],
   "opened": [
     "session_01KiiAr4YbiGwdYN6JzyNgAB",
     "session_01KiiAr85CZamqtngYZCGiZG",
     "session_01KiiAr4o3dLzVcHWNWEAwhQ"
+  ],
+  "kept": [
+    "session_01KiiAr4YbiGwdYN6JzyNgAB"
   ]
 }
