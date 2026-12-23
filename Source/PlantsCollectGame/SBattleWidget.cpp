@@ -190,8 +190,7 @@ TSharedRef<SWidget> SBattleWidget::MakeEnemy(int32 Slot)
 			return FText::GetEmpty();
 		}
 		const FBattleUnit& Unit = GetBattle()->Units[Enemy];
-		return FText::FromString(FString::Printf(TEXT("%s%s
-%d/%d"), Unit.Boss != EBossKind::None ? TEXT("БОСС: ") : TEXT(""),
+		return FText::FromString(FString::Printf(TEXT("%s%s\n%d/%d"), Unit.Boss != EBossKind::None ? TEXT("БОСС: ") : TEXT(""),
 			*Unit.Name, ArenaPtr->GetShownHealth(Enemy), Unit.MaxHealth));
 	});
 
