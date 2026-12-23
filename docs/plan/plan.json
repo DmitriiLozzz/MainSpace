@@ -42,21 +42,19 @@
             "PNG и GIF хранятся в git обычными файлами, не ссылками LFS",
             "python3 art/horse/check.py проходит и проверяет число, размер, прозрачность кадров, спрайт-лист и зацикленность GIF"
           ],
-          "state": "review",
+          "state": "merged",
           "returns": 1,
           "note": "",
-          "checked": "",
-          "reviewers": [
-            {
-              "session": "session_01KiiAr8D6a7bFvL55rcdcSj",
-              "ok": false
-            }
-          ],
+          "checked": "bbfe36b342cbb66b38829a2791112e2bde0d80db",
+          "reviewers": [],
           "need": false,
           "hired": "hard",
           "branch": "task/eaa8-1-1",
           "session": "session_01KiiAr7o3xMar73Ak5n2T4P",
-          "plan_ok": true
+          "plan_ok": true,
+          "judges": [
+            "session_01KiiAr8D6a7bFvL55rcdcSj"
+          ]
         }
       ]
     }
