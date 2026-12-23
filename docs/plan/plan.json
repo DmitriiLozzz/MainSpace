@@ -112,7 +112,9 @@
   "final": "",
   "final_session": "",
   "recheck": "",
-  "archived": [],
+  "archived": [
+    "session_01KiiAr8hswVmMuCLdPzPwUK"
+  ],
   "kept": [
     "session_01KiiAr51DMv5mqCmbWbR4r2",
     "session_01KiiAr51DbvJLyubZgDpmjC"
