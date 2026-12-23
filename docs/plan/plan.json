@@ -28,10 +28,11 @@
             "Есть рендеры 1080x1920 всех четырёх ракурсов, на них нет дыр в стенах и висящих предметов",
             "python3 Art/Ship/check.py по-прежнему завершается с кодом 0"
           ],
-          "state": "waiting",
+          "state": "merged",
           "returns": 0,
           "note": "",
-          "checked": ""
+          "checked": "c4ce6b38ae37b13504a3667878bbd2bec05ad2f5",
+          "plan_ok": true
         }
       ]
     },
