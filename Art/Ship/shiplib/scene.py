@@ -128,7 +128,8 @@ def add_lights(names=None):
         room = layout.ROOMS[name]
         (x, y, z), (w, _, h) = room["origin"], room["size"]
         tint = LIGHT_TINT[room["theme"]]
-        _light("L_top_" + name, "AREA", (x, -0.9, z + h - 0.34), (x, -0.2, z), 26 * w, tint, shape="RECTANGLE", size=w * 0.8, size_y=1.2)
+        _light("L_top_" + name, "AREA", (x, -0.9, z + h - 0.34), (x, -0.2, z), 20 * w, tint, shape="RECTANGLE", size=w * 0.8, size_y=1.2)
+        _light("L_back_" + name, "AREA", (x, 0.7, z + h - 0.34), (x, 1.1, z), 14 * w, tint, shape="RECTANGLE", size=w * 0.8, size_y=0.8)
         _light("L_front_" + name, "AREA", (x, -4.2, z + h * 0.8), (x, 1.0, z + h * 0.45), 22 * w, tint, shape="RECTANGLE", size=w * 0.8, size_y=h * 0.5)
     _light("Key", "SUN", (-20, -40, 45), (0, 0, 10), 1.5, (0.86, 0.90, 1.0), angle=0.15)
     _light("KeyBack", "SUN", (16, 40, 45), (0, 0, 10), 1.9, (0.86, 0.90, 1.0), angle=0.15)
@@ -163,7 +164,7 @@ def _planet(name, location, radius, color, ring_color, light_from):
         bm.to_mesh(mesh)
         bm.free()
         obj = bpy.data.objects.new(mesh.name, mesh)
-        obj.location, obj.rotation_euler = location, (math.radians(68), math.radians(20), 0)
+        obj.location, obj.rotation_euler = location, (math.radians(20), math.radians(24), 0)
         bpy.context.scene.collection.objects.link(obj)
         _place(obj, SPACE_LAYER)
         # Свет на планете рисуем сами: лампы корабля до неё не достают.

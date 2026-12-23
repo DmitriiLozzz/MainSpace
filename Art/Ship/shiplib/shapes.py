@@ -57,11 +57,13 @@ class Builder:
     def _matrix(location, rot, axis="Z"):
         return Matrix.LocRotScale(Vector(location), Euler([math.radians(a) for a in rot]), None) @ AXES[axis].to_matrix().to_4x4()
 
-    def box(self, center, size, color, r=0.05, rot=(0, 0, 0), seg=2):
+    def box(self, center, size, color, r=0.05, rot=(0, 0, 0), seg=None):
         bm = bmesh.new()
         bmesh.ops.create_cube(bm, size=1.0)
         bmesh.ops.scale(bm, vec=size, verts=bm.verts)
         r = min(r, min(size) * 0.49)
+        # Мелким предметам хватает одной грани на фаску.
+        seg = seg or (1 if r < 0.032 else 2)
         if r > 0:
             bmesh.ops.bevel(bm, geom=bm.edges[:], offset=r, segments=seg, profile=0.5, affect="EDGES")
         self._take(bm, color, self._matrix(center, rot))
@@ -100,7 +102,7 @@ class Builder:
         """Шар или эллипсоид; size: диаметр или три диаметра."""
         size = (size,) * 3 if isinstance(size, (int, float)) else size
         bm = bmesh.new()
-        bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=max(6, seg * 2 // 3), radius=0.5)
+        bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=max(4, seg * 2 // 3), radius=0.5)
         bmesh.ops.scale(bm, vec=size, verts=bm.verts)
         self._take(bm, color, self._matrix(center, rot))
 
@@ -136,8 +138,8 @@ class Builder:
             bm.faces.new(rings[-1])
         self._take(bm, color)
         if balls:
-            self.ball(points[0], r * 2, color, seg)
-            self.ball(points[-1], r * 2, color, seg)
+            self.ball(points[0], r * 2, color, min(seg, 10))
+            self.ball(points[-1], r * 2, color, min(seg, 10))
 
     def ring(self, center, radius, r, color, axis="Y", seg=28, rot=(0, 0, 0), tube_seg=8):
         bm = bmesh.new()

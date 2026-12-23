@@ -9,7 +9,7 @@ def _wheel(b, x, y, z, r):
     b.lathe((x, y, kit.FLOOR), [(0, 0), (0.42, 0), (0.42, 0.1), (0.26, 0.2), (0.17, 0.5), (0.17, z - 0.35), (0.22, z - 0.2), (0.22, z), (0, z + 0.06)], ["brass"] * 3 + ["wood"] * 3 + ["brass"] * 2, seg=20)
     front = y - 0.32
     b.cyl((x, y - 0.2, z), 0.1, 0.4, "brass", axis="Y", seg=14)
-    b.ring((x, front, z), r, 0.085, "wood_light", seg=36, tube_seg=10)
+    b.ring((x, front, z), r, 0.085, "wood_light", seg=32, tube_seg=8)
     b.ring((x, front - 0.03, z), r * 0.985, 0.075, "brass", seg=36, tube_seg=6)
     b.ring((x, front - 0.02, z), r * 0.72, 0.03, "cyan", seg=32, tube_seg=6)
     b.cyl((x, front, z), 0.2, 0.2, "brass", axis="Y", seg=20)
@@ -49,8 +49,8 @@ def _globe(b, x, y):
     b.lathe((x, y, z + 0.95), [(0.08, 0), (0.2, 0.2), (0, 0.24)], "cyan", seg=12)
     b.ball(center, 0.62, "blue_glow", seg=20)
     for tilt in (0, 60, 120):
-        b.ring(center, 0.345, 0.014, "cyan", axis="X", rot=(0, 0, tilt), seg=28, tube_seg=5)
-    b.ring(center, 0.35, 0.014, "cyan", axis="Z", seg=28, tube_seg=5)
+        b.ring(center, 0.345, 0.014, "cyan", axis="X", rot=(0, 0, tilt), seg=20, tube_seg=4)
+    b.ring(center, 0.35, 0.014, "cyan", axis="Z", seg=20, tube_seg=4)
     b.ring(center, 0.56, 0.028, "brass", axis="Z", rot=(24, 14, 0), seg=32, tube_seg=6)
     b.ball((x - 0.5, y - 0.2, z + 1.66), 0.13, "amber", seg=10)
 
@@ -70,18 +70,19 @@ def build(ctx):
     b, floor = ctx.b, kit.FLOOR
     kit.room(b, ctx.size, "bridge", "cyan")
     # Панорамное окно с планетой.
-    kit.star_window(b, (0, kit.BACK - 0.03, 2.28), 5.2, 2.1, "steel", stars=46, seed=5, r=0.7, mullions=2)
+    kit.star_window(b, (0, kit.BACK - 0.03, 2.28), 5.2, 2.1, "steel", stars=34, seed=5, r=0.7, mullions=2)
     b.ball((1.55, kit.BACK - 0.05, 2.62), (0.95, 0.08, 0.95), "space_violet", seg=24)
     b.ball((1.62, kit.BACK - 0.08, 2.70), (0.72, 0.06, 0.72), "violet_glow", seg=20)
-    b.ring((1.55, kit.BACK - 0.13, 2.62), 0.72, 0.03, "pink", rot=(66, 18, 0), seg=32, tube_seg=5)
+    ring = [(0.74 * math.cos(math.radians(a)), 0.2 * math.sin(math.radians(a))) for a in range(150, 391, 12)]
+    b.tube([(1.62 + 0.95 * u - 0.31 * v, kit.BACK - 0.15, 2.70 + 0.31 * u + 0.95 * v) for u, v in ring], 0.03, "pink", seg=6, balls=True)
     # Помост со штурвалом.
     b.cyl((0, 0.3, floor + 0.08), 1.25, 0.16, "steel", seg=40, bevel=0.05)
     b.ring((0, 0.3, floor + 0.13), 1.24, 0.03, "cyan", axis="Z", seg=40, tube_seg=6)
     with b.at((0, 0, 0.16)):
         _wheel(b, 0, 0.35, 1.32, 0.72)
-    _console(b, -2.12, 0.75, 14, ("screen", "screen"))
+    _console(b, -1.9, 1.05, 10, ("screen", "screen"))
     _globe(b, 2.15, 0.55)
-    _chair(b, -2.3, -1.0, 38)
+    _chair(b, -2.4, -1.0, 40)
     # Сундук-стол с картой.
     with b.at((2.05, -1.1, floor), (0, 0, -8)):
         b.box((0, 0, 0.3), (1.1, 0.7, 0.6), "wood", r=0.06)

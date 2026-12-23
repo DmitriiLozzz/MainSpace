@@ -56,13 +56,13 @@ def build(ctx):
     kit.room(b, ctx.size, "airlock", "red_glow", floor_glow=False)
     _gate(b, 1.72)
     # Стойка с неоновыми клинками.
-    x = -1.42
+    x = -1.46
     b.box((x, 1.45, 0.62), (0.75, 0.42, 0.92), "metal", r=0.06)
     b.box((x, 1.23, 0.62), (0.6, 0.04, 0.7), "red", r=0.02)
-    for i, (glow, tilt) in enumerate((("pink", -9), ("cyan", 0), ("amber", 9))):
-        with b.at((x - 0.22 + 0.22 * i, 1.36, 1.28), (0, tilt, 0)):
+    for i, (glow, tilt) in enumerate((("pink", -5), ("cyan", 0), ("amber", 5))):
+        with b.at((x - 0.2 + 0.2 * i, 1.36, 1.28), (0, tilt, 0)):
             _blade(b, 1.15, glow)
-    _suit(b, 1.32, 0.55)
+    _suit(b, 1.38, 0.55)
     # Дорожка к двери.
     b.box((0, -0.25, floor + 0.01), (1.36, 3.2, 0.03), "metal", r=0.01)
     for s in (-1, 1):

@@ -19,7 +19,7 @@ def setup(samples):
     scene.render.use_persistent_data = True
 
 
-def _bloom(path, strength=0.42):
+def _bloom(path, strength=0.5):
     """Мягкое свечение неона поверх готовой картинки."""
     from PIL import Image, ImageChops, ImageFilter
     image = Image.open(path).convert("RGB")
@@ -29,10 +29,12 @@ def _bloom(path, strength=0.42):
     _, s, v = hsv.split()
     mask = ImageChops.multiply(s.point(lambda x: max(0, min(255, (x - 150) * 3))), v.point(lambda x: max(0, min(255, (x - 215) * 7))))
     bright = Image.composite(image, Image.new("RGB", image.size), mask)
+    glowing = image
     for radius, k in ((5, 0.6), (18, 0.55), (48, 0.4)):
         halo = bright.filter(ImageFilter.GaussianBlur(radius * size)).point(lambda x, k=k: int(min(255, x * k * strength * 2)))
-        image = ImageChops.screen(image, halo)
-    image.save(path)
+        glowing = ImageChops.screen(glowing, halo)
+    # Сам неон сохраняет цвет палитры, ореол ложится только вокруг.
+    Image.composite(image, glowing, mask).save(path)
 
 
 def shoot(camera, path, size=(1080, 1920), samples=48, scale=1.0):

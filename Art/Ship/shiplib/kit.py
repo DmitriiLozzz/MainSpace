@@ -20,15 +20,15 @@ def room(b, size, theme, glow, floor_glow=True):
     outer = []
     for q, (sx, sz) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1))):
         for i in range(n):
-            t = i / (n - 1)
+            # Точка i == 2 попадает точно в угол коробки, до неё идём по одной стороне, после по другой.
             cx, cz = sx * outer_x, shift + sz * outer_z / 2
             back_x = sx * (outer_x - CORNER - WALL)
             back_z = shift + sz * (outer_z / 2 - CORNER - WALL)
-            # Половина дуги идёт по одной стороне коробки, половина по другой.
-            first = (cx, back_z + (cz - back_z) * min(1, 2 * t))
-            second = (cx + (back_x - cx) * max(0, 2 * t - 1), cz)
-            a, c = (first, second) if q % 2 == 0 else ((back_x + (cx - back_x) * min(1, 2 * t), cz), (cx, cz + (back_z - cz) * max(0, 2 * t - 1)))
-            outer.append(a if t <= 0.5 else c)
+            before, after = min(1.0, i / 2), max(0.0, (i - 2) / (n - 3))
+            if q % 2 == 0:
+                outer.append((cx + (back_x - cx) * after, back_z + (cz - back_z) * before))
+            else:
+                outer.append((back_x + (cx - back_x) * before, cz + (back_z - cz) * after))
     rings = [[(x, y, z) for x, z in points] for points, y in ((outer, 1.98), (outer, -1.98), (inner, -1.98), (inner, 1.98))]
     b.loft(rings, [f"{theme}_wall", "steel", f"{theme}_wall"], cap="loop")
     b.box((0, (BACK + 1.98) / 2 + 0.005, h / 2), (w - 0.15, 1.98 - BACK - 0.01, h - 0.15), f"{theme}_back", r=0.02)
@@ -51,8 +51,8 @@ def room(b, size, theme, glow, floor_glow=True):
 def entry(b, point, glow):
     """Круглая площадка, куда попадает игрок."""
     x, y, z = point
-    b.cyl((x, y, z + 0.02), 0.42, 0.05, "steel", bevel=0.02, seg=24)
-    b.ring((x, y, z + 0.045), 0.33, 0.025, glow, axis="Z", seg=24, tube_seg=6)
+    b.cyl((x, y, z + 0.02), 0.36, 0.05, "steel", bevel=0.02, seg=24)
+    b.ring((x, y, z + 0.045), 0.28, 0.025, glow, axis="Z", seg=24, tube_seg=6)
 
 
 def crate(b, center, size, rot=0, color="wood_light"):
@@ -72,7 +72,7 @@ def barrel(b, center, r=0.38, h=1.0, color="wood_light", band="steel", rot=(0, 0
     with b.at(center, rot=rot):
         b.lathe((0, 0, 0), [(0, 0.03), (r * 0.76, 0.03), (r * 0.8, 0), (r * 0.94, h * 0.25), (r, h * 0.5), (r * 0.94, h * 0.75), (r * 0.8, h), (r * 0.76, h - 0.03), (0, h - 0.03)], color)
         for t, k in ((0.2, 0.925), (0.8, 0.925)):
-            b.ring((0, 0, h * t), r * k, 0.035, band, axis="Z", seg=20, tube_seg=6)
+            b.ring((0, 0, h * t), r * k, 0.035, band, axis="Z", seg=16, tube_seg=5)
 
 
 def screen(b, center, w, h, face="screen", frame="steel", rot=(0, 0, 0), depth=0.14):
@@ -86,7 +86,7 @@ def pot(b, soil, r=0.5, h=0.68, color="clay"):
     """Горшок с землёй. soil: точка растения, верх земли."""
     x, y, z = soil
     b.lathe((x, y, z - h + 0.06), [(0, 0), (r * 0.62, 0), (r * 0.7, 0.05), (r * 0.92, h * 0.68), (r * 1.04, h * 0.7), (r * 1.08, h * 0.76),
-            (r * 1.08, h * 0.95), (r * 1.02, h), (r * 0.9, h), (r * 0.86, h - 0.07)], [color] * 3 + ["clay_light"] * 6, seg=24)
+            (r * 1.08, h * 0.95), (r * 1.02, h), (r * 0.9, h), (r * 0.86, h - 0.07)], [color] * 3 + ["clay_light"] * 6, seg=20)
     b.lathe((x, y, z - 0.08), [(0, 0), (r * 0.89, 0), (r * 0.89, 0.04), (r * 0.5, 0.08), (0, 0.08)], "soil", seg=20)
 
 
@@ -101,12 +101,12 @@ def skull(b, center, size, bone="bone", eyes="pink", socket="dark", depth=1.0, b
                 b.tube(ends, 0.07 * s, bones, seg=8)
                 for ex, ey, ez in ends:
                     for dx, dz in ((0.05, -0.08), (-0.05, 0.08)):
-                        b.ball((ex + dx * s * way * 1.2, ey, ez + dz * s), 0.2 * s, bones, seg=10)
-        b.ball((0, 0, 0.1 * s), (s, s * d, 0.88 * s), bone, seg=24)
+                        b.ball((ex + dx * s * way * 1.2, ey, ez + dz * s), 0.2 * s, bones, seg=8)
+        b.ball((0, 0, 0.1 * s), (s, s * d, 0.88 * s), bone, seg=18)
         b.box((0, -0.10 * s * d, -0.32 * s), (0.56 * s, 0.62 * s * d, 0.36 * s), bone, r=0.1 * s * min(1, d * 1.5))
         for x in (-1, 1):
-            b.ball((x * 0.21 * s, -0.40 * s * d, 0.06 * s), (0.3 * s, 0.26 * s * d, 0.31 * s), socket, seg=14)
-            b.ball((x * 0.21 * s, -0.49 * s * d, 0.06 * s), (0.13 * s, 0.13 * s * d, 0.14 * s), eyes, seg=10)
+            b.ball((x * 0.21 * s, -0.40 * s * d, 0.06 * s), (0.3 * s, 0.26 * s * d, 0.31 * s), socket, seg=12)
+            b.ball((x * 0.21 * s, -0.49 * s * d, 0.06 * s), (0.13 * s, 0.13 * s * d, 0.14 * s), eyes, seg=8)
         b.plate([(-0.07 * s, -0.17 * s), (0.07 * s, -0.17 * s), (0, -0.03 * s)], -0.50 * s * d, 0.12 * s * d, socket, r=0)
         for x in (-0.14, 0, 0.14):
             b.box((x * s, -0.41 * s * d, -0.42 * s), (0.035 * s, 0.05 * s * d, 0.17 * s), socket, r=0)
@@ -115,8 +115,8 @@ def skull(b, center, size, bone="bone", eyes="pink", socket="dark", depth=1.0, b
 def bottle(b, center, r, h, color, cap="brass"):
     """Банка с крышкой; center: середина дна."""
     x, y, z = center
-    b.lathe((x, y, z), [(0, 0), (r * 0.85, 0), (r, h * 0.12), (r, h * 0.62), (r * 0.6, h * 0.8), (r * 0.6, h * 0.86)], color, seg=12)
-    b.cyl((x, y, z + h * 0.92), r * 0.7, h * 0.16, cap, bevel=0.012, seg=12)
+    b.lathe((x, y, z), [(0, 0), (r * 0.85, 0), (r, h * 0.12), (r, h * 0.62), (r * 0.6, h * 0.8), (r * 0.6, h * 0.86)], color, seg=10)
+    b.cyl((x, y, z + h * 0.92), r * 0.7, h * 0.16, cap, bevel=0.012, seg=8)
 
 
 def star_window(b, center, w, h, frame, stars=14, seed=1, r=None, mullions=0):
@@ -131,7 +131,7 @@ def star_window(b, center, w, h, frame, stars=14, seed=1, r=None, mullions=0):
         u, v = rnd.uniform(-0.42, 0.42) * w, rnd.uniform(-0.38, 0.38) * h
         s = rnd.choice((0.03, 0.045, 0.065))
         b.ball((x + u, y - 0.04, z + v), (s, 0.02, s), rnd.choice(("cool_white", "cool_white", "warm_white", "cyan")), seg=6)
-    b.tube([(x + u, y - 0.05, z + v) for u, v in outline], 0.08, frame, closed=True)
+    b.tube([(x + u, y - 0.05, z + v) for u, v in outline], 0.08, frame, closed=True, seg=6)
     for i in range(mullions):
         u = w * ((i + 1) / (mullions + 1) - 0.5)
         b.box((x + u, y - 0.06, z), (0.1, 0.1, h), frame, r=0.03)

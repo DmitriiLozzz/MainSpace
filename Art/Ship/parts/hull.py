@@ -13,7 +13,7 @@ KEEL = LEVELS[0][0]
 DECK = 17.0
 CUT_Y = -2.06       # плоскость разреза
 CUT_MARGIN = 0.34   # насколько вырез шире отсека
-N = 64
+N = 48
 
 
 def level(z):
@@ -81,19 +81,19 @@ def _shell(b):
 def _belt(b, z, height, grow, color):
     """Пояс вокруг корпуса, повторяет изгиб палуб."""
     e = min(0.06, height / 3)
-    b.loft([outline(z - height / 2, grow - e), outline(z - height / 2 + e, grow), outline(z + height / 2 - e, grow), outline(z + height / 2, grow - e)], color)
+    b.loft([outline(z - height / 2, grow - e), outline(z - height / 2 + e, grow), outline(z + height / 2 - e, grow), outline(z + height / 2, grow - e),
+            outline(z + height / 2, -0.4), outline(z - height / 2, -0.4)], color, cap="loop")
 
 
-def _knife(ctx):
+def _knife(ctx, g=0.003):
     k = Builder("Knife")
     for name in ctx.layout.ROOMS:
         (x0, _, z0), (x1, _, z1) = ctx.layout.bounds(name)
-        g = 0.003
         k.box(((x0 + x1) / 2, -3 + 2.5 + g / 2, (z0 + z1) / 2), (x1 - x0 + 2 * g, 5 + g, z1 - z0 + 2 * g), "cut", r=0)
     return k
 
 
-def _recess(ctx):
+def _recess(ctx, cut_y=CUT_Y):
     """Общая ниша, снимающая переднюю обшивку вокруг отсеков."""
     knives = []
     for name in ctx.layout.ROOMS:
@@ -101,17 +101,16 @@ def _recess(ctx):
         (x0, _, z0), (x1, _, z1) = ctx.layout.bounds(name)
         m = CUT_MARGIN
         shape = [((x0 + x1) / 2 + x, (z0 + z1) / 2 + z) for x, z in rounded_rect(x1 - x0 + 2 * m, z1 - z0 + 2 * m, 0.5)]
-        k.plate(shape, -8, 8 + CUT_Y, "cut", r=0)
+        k.plate(shape, -8, 8 + cut_y, "cut", r=0)
         knives.append(k)
     return knives
 
 
-def _carve(b, ctx, rooms=True):
-    for knife in _recess(ctx):
+def _carve(b, ctx, deeper=0.0):
+    """Вырезает нишу и отсеки. deeper прячет срез поясов внутрь корпуса, чтобы плоскости не совпали."""
+    for knife in _recess(ctx, CUT_Y + deeper):
         b.cut(knife)
-    if rooms:
-        b.cut(_knife(ctx))
-    return b
+    return b.cut(_knife(ctx, 0.003 + deeper))
 
 
 def _hull_point(x, z, side, out=0.0):
@@ -127,9 +126,8 @@ def _hull_point(x, z, side, out=0.0):
 def _porthole(b, x, z, side, r=0.42, glow="amber", rim="brass"):
     place, rot = _hull_point(x, z, side)
     with b.at(place, rot):
-        b.cyl((0, 0.05, 0), r, 0.22, "hull_dark", axis="Y", seg=24)
-        b.cyl((0, -0.06, 0), r * 0.84, 0.06, glow, axis="Y", seg=24, bevel=0.02)
-        b.ring((0, -0.07, 0), r * 0.95, 0.08, rim, seg=24)
+        b.cyl((0, 0.0, 0), r * 0.9, 0.16, glow, axis="Y", seg=20, bevel=0.02)
+        b.ring((0, -0.07, 0), r * 0.95, 0.08, rim, seg=20, tube_seg=6)
         b.box((0, -0.10, 0), (r * 1.7, 0.05, 0.06), rim, r=0.015)
         b.box((0, -0.10, 0), (0.06, 0.05, r * 1.7), rim, r=0.015)
 
@@ -139,7 +137,7 @@ def _window(b, x, z, w, h, glow, side=1, bars=1, rim="steel"):
     with b.at(place, rot):
         shape = rounded_rect(w, h, min(w, h) * 0.42, 6)
         b.plate(shape, -0.07, 0.3, glow, r=0)
-        b.tube([(u, -0.07, v) for u, v in shape], 0.09, rim, closed=True)
+        b.tube([(u, -0.07, v) for u, v in shape], 0.09, rim, closed=True, seg=6)
         for i in range(bars):
             b.box((w * ((i + 1) / (bars + 1) - 0.5), -0.09, 0), (0.08, 0.08, h), rim, r=0.02)
 
@@ -151,7 +149,7 @@ def _cannon(b, x, z, side, s=1.0):
         b.box((0, 0.0, 0), (1.35, 0.3, 1.2), "steel", r=0.14)
         b.box((0, -0.10, 0), (1.05, 0.18, 0.9), "dark", r=0.12)
         b.lathe((0, 0.05, 0), [(0, 0), (0.36, 0), (0.36, 0.3), (0.42, 0.33), (0.42, 0.45), (0.31, 0.5), (0.27, 1.0), (0.38, 1.06), (0.38, 1.24), (0.32, 1.3), (0.23, 1.3), (0.2, 1.15), (0, 1.15)],
-                ["light_metal"] * 2 + ["brass"] * 3 + ["light_metal"] * 2 + ["brass"] * 3 + ["dark", "cyan"], axis="Y", rot=(180, 0, 0), seg=20)
+                ["light_metal"] * 2 + ["brass"] * 3 + ["light_metal"] * 2 + ["brass"] * 3 + ["dark", "cyan"], axis="Y", rot=(180, 0, 0), seg=16)
 
 
 def _mast(b, x, y, z0, z1, r):
@@ -169,9 +167,9 @@ def _sail(b, x, z, top, bottom, h, belly, turn, y, mast_y=0.0):
         px, py = u * half, out
         return (x + px * math.cos(a) - py * math.sin(a), y + px * math.sin(a) + py * math.cos(a), z + v * h / 2 + lift * 1.6)
 
-    cols, rows = 20, 12
+    cols, rows = 15, 10
     grid = [[point(-1 + 2 * j / cols, 1 - 2 * i / rows) for j in range(cols + 1)] for i in range(rows + 1)]
-    b.sheet(grid, 0.07, lambda i, j: "sail_light" if (j // 4) % 2 else "sail")
+    b.sheet(grid, 0.07, lambda i, j: "sail_light" if (j // 3) % 2 else "sail")
     # Кант и рея.
     b.tube([grid[-1][j] for j in range(cols + 1)], 0.05, "pink", seg=6)
     for sign in (1,):
@@ -180,26 +178,34 @@ def _sail(b, x, z, top, bottom, h, belly, turn, y, mast_y=0.0):
         b.tube(ends, 0.13, "brass", seg=10, balls=True)
         middle = [(ends[0][k] + ends[1][k]) / 2 for k in range(3)]
         b.tube([(middle[0], middle[1], middle[2]), (x, mast_y, middle[2])], 0.12, "steel", seg=8)
-        for j in range(0, cols + 1, 4):
+        for j in range(0, cols + 1, 3):
             p = grid[0][j]
-            b.ring((p[0], p[1], z + h / 2 + 0.06), 0.15, 0.045, "rope", axis="X", seg=10, tube_seg=6, rot=(0, 0, turn))
+            b.ring((p[0], p[1], z + h / 2 + 0.06), 0.15, 0.045, "rope", axis="X", seg=8, tube_seg=5, rot=(0, 0, turn))
     return point
 
 
 def _emblem(b, point, size, turn, v=0.0):
-    """Неоновый череп с костями по обе стороны паруса."""
+    """Неоновый череп с костями на передней стороне паруса."""
     x, y, z = point(0, v)
-    for out, flip, bones_y in ((-0.13, 0, 0.0), (0.2, 180, -0.3)):
-        with b.at((x, y + out, z), (0, 0, turn + flip)):
-            kit.skull(b, (0, 0, 0), size, bone="pink", eyes="dark", depth=0.22, bones="cyan", bones_y=bones_y)
+    with b.at((x, y - 0.22, z), (0, 0, turn)):
+        kit.skull(b, (0, 0, 0), size, bone="pink", eyes="dark", depth=0.13, bones="cyan", bones_y=0.03)
+
+
+def _sign(b, x, z, size):
+    """Неоновая вывеска на закрытом борту, как в порту."""
+    place, rot = _hull_point(x, z, 1)
+    with b.at(place, rot):
+        b.plate(rounded_rect(size * 2.2, size * 1.9, 0.3), -0.12, 0.45, "metal", r=0.05)
+        b.tube([(u, -0.13, v) for u, v in rounded_rect(size * 2.1, size * 1.8, 0.26, 4)], 0.04, "cyan", closed=True, seg=6)
+        kit.skull(b, (0, -0.22, 0.08), size, bone="pink", eyes="dark", depth=0.2, bones="cyan")
 
 
 def _engine(b, x, y, z, r, flame):
     with b.at((x, y, z)):
-        b.lathe((0, 0, 0), [(0, -0.6), (r * 0.7, -0.6), (r * 0.98, -0.2), (r, 0.5), (r * 0.86, 0.75), (r * 0.8, 0.95), (r * 1.08, 1.5), (r * 1.08, 1.66), (r * 0.92, 1.66), (r * 0.6, 1.2), (0, 1.2)],
-                ["light_metal"] * 3 + ["brass"] * 2 + ["steel"] * 3 + ["dark", "flame"], axis="X", rot=(0, 180, 0), seg=28)
-        b.ring((-0.12, 0, 0), r * 1.0, 0.07, "cyan", axis="X", seg=28, tube_seg=6)
-        b.lathe((0, 0, 0), [(0, 1.25), (r * 0.72, 1.3), (r * 0.8, 1.66), (r * 0.62, 1.66 + flame * 0.35), (r * 0.26, 1.66 + flame * 0.75), (0, 1.66 + flame)], ["flame", "flame", "amber", "amber", "amber"], axis="X", rot=(0, 180, 0), seg=20)
+        b.lathe((0, 0, 0), [(0, -0.3), (r * 0.7, -0.3), (r * 0.98, -0.15), (r, 0.5), (r * 0.86, 0.75), (r * 0.8, 0.95), (r * 1.08, 1.5), (r * 1.08, 1.66), (r * 0.92, 1.66), (r * 0.6, 1.2), (0, 1.2)],
+                ["light_metal"] * 3 + ["brass"] * 2 + ["steel"] * 3 + ["dark", "flame"], axis="X", rot=(0, 180, 0), seg=22)
+        b.ring((-0.12, 0, 0), r * 1.0, 0.07, "cyan", axis="X", seg=22, tube_seg=5)
+        b.lathe((0, 0, 0), [(0, 1.25), (r * 0.70, 1.3), (r * 0.82, 1.75), (r * 0.74, 1.66 + flame * 0.3), (r * 0.5, 1.66 + flame * 0.55), (r * 0.2, 1.66 + flame * 0.82), (0, 1.66 + flame)], ["flame", "flame", "flame", "amber", "amber", "red_glow"], axis="X", rot=(0, 180, 0), seg=20)
         for a in range(0, 360, 60):
             b.box((-0.2, r * 1.02 * math.cos(math.radians(a)), r * 1.02 * math.sin(math.radians(a))), (0.8, 0.14, 0.14), "steel", r=0.04, rot=(a, 0, 0))
 
@@ -208,7 +214,7 @@ def _stern_castle(b):
     """Надстройка на корме с большими окнами и фонарём."""
     x, z0, z1 = -5.35, DECK - 0.1, 20.2
     rings, colors = [], []
-    for z, w, d, c in ((z0, 3.3, 5.0, "hull"), (18.1, 3.5, 5.3, "hull"), (18.15, 3.75, 5.55, "brass"), (18.4, 3.75, 5.55, "brass"), (18.45, 3.5, 5.3, "hull_b"),
+    for z, w, d, c in ((z0, 3.3, 5.0, "hull"), (18.4, 3.5, 5.3, "hull_b"),
                        (z1 - 0.1, 3.75, 5.6, "hull_b"), (z1 - 0.05, 4.1, 5.95, "brass"), (z1 + 0.22, 4.1, 5.95, "brass"), (z1 + 0.28, 3.9, 5.7, "hull_dark")):
         rings.append([(x + u - (z - z0) * 0.09, v, z) for u, v in rounded_rect(w, d, 0.6, 5)])
         colors.append(c)
@@ -216,14 +222,14 @@ def _stern_castle(b):
     for side in (-1, 1):
         for i in (-1, 0, 1):
             with b.at((x - 0.22 + i * 1.02, side * 2.74, 19.25), (0, 0, 0 if side < 0 else 180)):
-                shape = rounded_rect(0.72, 1.0, 0.33, 6)
+                shape = rounded_rect(0.72, 1.0, 0.33, 4)
                 b.plate(shape, -0.05, 0.25, "amber", r=0)
                 b.tube([(u, -0.05, v) for u, v in shape], 0.06, "brass", closed=True, seg=6)
                 b.box((0, -0.07, 0), (0.05, 0.05, 0.95), "brass", r=0.01)
     # Поручни.
     top = z1 + 0.28
     rail = [(x - 0.28 + u, v, top + 0.62) for u, v in rounded_rect(3.7, 5.5, 0.6, 5)]
-    b.tube(rail, 0.07, "brass", closed=True)
+    b.tube(rail, 0.07, "brass", closed=True, seg=6)
     for i in range(0, len(rail), 2):
         px, py, pz = rail[i]
         b.cyl((px, py, top + 0.28), 0.05, 0.62, "steel", seg=8, bevel=0.01)
@@ -258,30 +264,30 @@ def _deck(b):
                 b.box((0, 0.02, 0), (0.7, 0.16, 0.34), "dark", r=0.07)
                 b.box((0, -0.06, 0), (0.5, 0.06, 0.16), "cyan", r=0.025)
     b.cyl((-1.9, -1.2, DECK + 0.45), 0.4, 0.8, "wood_light", seg=16)
-    kit.barrel(b, (-2.7, -1.5, DECK), 0.42, 1.1)
     kit.crate(b, (3.0, -1.4, DECK + 0.1), 0.95, 14)
 
 
 def _bow(b):
     """Форштевень, бушприт и череп-фигура."""
-    stem = []
-    for i in range(17):
-        z = KEEL + (DECK + 0.9 - KEEL) * i / 16
+    stem = [(level(z)[0] - 0.05, 0, z + sheer(level(z)[0], z)) for z in (0.4, -0.6, -1.4, -2.0, -2.5, -2.9)]
+    stem.append((-1.6, 0, KEEL - 0.1))
+    for i in range(21):
+        z = KEEL + 0.1 + (DECK + 0.8 - KEEL) * (i / 20) ** 1.3
         x = level(z)[1]
         stem.append((x + 0.12, 0, z + sheer(x, z)))
-    b.tube([(-2.6, 0, KEEL - 0.12), (-1.0, 0, KEEL - 0.16), *stem], 0.3, "brass", seg=10, balls=True)
+    b.tube(stem, 0.3, "brass", seg=8, balls=True)
     b.tube([(6.3, 0, 18.5), (9.0, 0, 21.0)], 0.2, "brass", seg=12, balls=True)
     b.ring((7.7, 0, 19.8), 0.24, 0.07, "steel", axis="X", rot=(0, -43, 0), seg=16)
-    with b.at((8.0, -0.25, 17.75), (0, 0, 38)):
+    with b.at((8.3, -0.3, 17.75), (0, 0, 38)):
         kit.skull(b, (0, 0, 0), 1.9, eyes="pink", depth=0.95)
-        b.lathe((0, 0.75, 0), [(0, 0), (0.75, 0), (0.75, 0.3), (0, 0.3)], "brass", axis="Y", seg=20)
+        b.lathe((0, 0.7, 0), [(0, 0), (0.75, 0), (0.75, 0.55), (0, 0.55)], "brass", axis="Y", seg=20)
 
 
 def _anchor(b, x, z):
     place, rot = _hull_point(x, z, -1, 0.16)
     with b.at(place, rot):
         b.tube([(0, 0, 0.85), (0, 0, -0.75)], 0.09, "steel", seg=10)
-        b.tube(kit.arc((0, 0.05), 0.8, 205, 335, 10), 0.1, "steel", seg=10)
+        b.tube(kit.arc((0, 0.05), 0.8, 205, 335, 9), 0.1, "steel", seg=8)
         for way in (-1, 1):
             b.box((way * 0.74, 0, -0.2), (0.32, 0.12, 0.32), "steel", r=0.05, rot=(0, 45, 0))
         b.tube([(-0.38, 0, 0.6), (0.38, 0, 0.6)], 0.07, "brass", seg=8, balls=True)
@@ -295,14 +301,14 @@ def build(ctx):
     for z, height, grow, color in ((-0.7, 0.3, 0.2, "steel"), (3.8, 0.3, 0.17, "brass"), (8.4, 0.3, 0.17, "brass"), (12.8, 0.3, 0.17, "brass"), (16.75, 0.34, 0.2, "brass")):
         belts = Builder("Belts")
         _belt(belts, z, height, grow, color)
-        _carve(belts, ctx)
+        _carve(belts, ctx, 0.05)
         b.join(belts)
         belts.bm.free()
     # Неоновые линии по всему борту.
     for z, color in ((12.52, "pink"), (-1.0, "cyan")):
         neon = Builder("Neon")
         _belt(neon, z, 0.1, 0.16, color)
-        _carve(neon, ctx)
+        _carve(neon, ctx, 0.05)
         b.join(neon)
         neon.bm.free()
     glow = {"amber": "amber", "red": "red_glow", "green": "green_glow", "blue": "cyan", "violet": "violet_glow", "teal": "teal_glow"}
@@ -327,15 +333,15 @@ def build(ctx):
             _cannon(b, x, z, side)
         _porthole(b, 5.9, 14.6, side)
         _porthole(b, -5.75, 14.6, side, 0.36)
-    _porthole(b, 4.6, 10.0, 1)
+    _sign(b, 4.85, 10.7, 0.95)
     _anchor(b, 4.75, 10.7)
     _deck(b)
     _bow(b)
     _stern_castle(b)
     _dish(b, -4.2, -1.6, 20.45)
-    _engine(b, -5.35, 0, 2.3, 1.5, 1.7)
+    _engine(b, -5.35, 0, 2.3, 1.5, 2.3)
     for y in (-1.5, 1.5):
-        _engine(b, -5.75, y, 6.0, 0.8, 1.2)
+        _engine(b, -5.75, y, 6.0, 0.8, 1.5)
     # Мачты и паруса.
     turn = 14
     _mast(b, 1.2, 0, DECK, 30.0, 0.26)
@@ -347,11 +353,11 @@ def build(ctx):
     b.cyl((1.2, 0, 29.35), 0.5, 0.45, "wood", top=0.62, seg=16)
     b.plate([(1.2, 30.4), (-0.3, 30.15), (0.05, 29.98), (-0.3, 29.75), (1.2, 29.8)], -0.02, 0.05, "pink", r=0)
     # Косой парус к бушприту.
-    grid = []
+    grid, head = [], Vector((4.35, 0, 25.75))
     for i in range(9):
         t = i / 8
-        a, c = Vector((1.75, 0, 28.6)).lerp(Vector((5.35, 0, 20.0)), t), Vector((1.75, 0, 28.6)).lerp(Vector((8.7, 0, 20.9)), t)
-        grid.append([a.lerp(c, j / 8) + Vector((0, -0.5 * math.sin(math.pi * j / 8) * t + 0.35, 0)) for j in range(9)])
+        a, c = head.lerp(Vector((5.15, 0, 19.9)), t), head.lerp(Vector((8.75, 0, 21.0)), t)
+        grid.append([a.lerp(c, j / 8) + Vector((0, -0.5 * math.sin(math.pi * j / 8) * t, 0)) for j in range(9)])
     grid[0] = [p + Vector((0.05 * j / 8, 0, 0)) for j, p in enumerate(grid[0])]
     b.sheet(grid, 0.06, lambda i, j: "sail_light" if (i // 2) % 2 else "sail")
     b.tube([(1.3, 0.1, 29.2), (8.9, 0, 21.0)], 0.04, "rope", seg=6)

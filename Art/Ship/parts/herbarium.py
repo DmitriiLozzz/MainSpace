@@ -101,10 +101,8 @@ def build(ctx):
             b.box((s * 0.24, 0, 1.18), (0.07, 0.09, 2.36), "wood_light", r=0.02)
         for i in range(6):
             b.box((0, 0, 0.3 + 0.36 * i), (0.46, 0.08, 0.06), "wood_light", r=0.02)
-    _frame(b, 0.78, 2.35, 0.72, 0.92, "leaf", 8)
-    _frame(b, 1.62, 2.5, 0.66, 0.78, "sail", -10)
-    _frame(b, 1.62, 1.62, 0.66, 0.78, "leaf_light", 6)
-    _frame(b, 0.78, 1.42, 0.72, 0.72, "clay", -8)
+    _frame(b, 0.74, 2.5, 0.8, 1.0, "leaf", 8)
+    _frame(b, 1.62, 2.5, 0.8, 1.0, "sail", -10)
     # Ковёр, книга, купол.
     b.cyl((0, -0.5, floor + 0.01), 1.3, 0.03, "magenta", seg=40, bevel=0.01)
     b.ring((0, -0.5, floor + 0.02), 1.16, 0.03, "gold", axis="Z", seg=40, tube_seg=5)

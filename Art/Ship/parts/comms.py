@@ -28,14 +28,14 @@ def _desk(b):
 def _dish(b, x, y):
     floor = kit.FLOOR
     for a in (90, 210, 330):
-        b.tube([(x, y, floor + 0.85), (x + 0.42 * math.cos(math.radians(a)), y + 0.42 * math.sin(math.radians(a)), floor + 0.04)], 0.045, "steel", seg=8, balls=True)
-    b.ball((x, y, floor + 0.88), 0.2, "brass", seg=12)
-    with b.at((x, y - 0.04, floor + 1.28), (-24, 0, 24)):
-        b.lathe((0, 0, 0), [(0, -0.04), (0.35, 0.06), (0.6, 0.28), (0.66, 0.36), (0.6, 0.36), (0.33, 0.14), (0, 0.06)], ["steel", "steel", "brass", "brass", "bone", "bone"], axis="Y", rot=(180, 0, 0), seg=28)
+        b.tube([(x, y, floor + 0.55), (x + 0.42 * math.cos(math.radians(a)), y + 0.42 * math.sin(math.radians(a)), floor + 0.04)], 0.045, "steel", seg=8, balls=True)
+    b.ball((x, y, floor + 0.58), 0.2, "brass", seg=12)
+    with b.at((x, y - 0.04, floor + 0.92), (-24, 0, 24), 0.82):
+        b.lathe((0, 0, 0), [(0, -0.04), (0.35, 0.06), (0.6, 0.28), (0.66, 0.36), (0.6, 0.36), (0.33, 0.14), (0, 0.06)], ["steel", "steel", "brass", "brass", "grey", "grey"], axis="Y", rot=(180, 0, 0), seg=28)
         for a in (90, 210, 330):
             b.tube([(0.5 * math.cos(math.radians(a)), -0.28, 0.5 * math.sin(math.radians(a))), (0, -0.56, 0)], 0.018, "steel", seg=5)
         b.ball((0, -0.58, 0), 0.17, "violet_glow", seg=12)
-    b.tube([(x, y, floor + 0.88), (x, y + 0.02, floor + 1.2)], 0.07, "steel", seg=8)
+    b.tube([(x, y, floor + 0.58), (x, y + 0.02, floor + 0.9)], 0.07, "steel", seg=8)
 
 
 def _banner(b, x, y, z):

@@ -128,11 +128,15 @@ def materials():
         shader = next(n for n in nodes if n.type == "BSDF_PRINCIPLED")
         texture = nodes.new("ShaderNodeTexImage")
         texture.image, texture.interpolation = image, "Closest"
-        links.new(texture.outputs["Color"], shader.inputs["Base Color"])
         shader.inputs["Roughness"].default_value = (0.62, 0.36, 0.5)[kind]
         shader.inputs["Metallic"].default_value = (0.0, 0.55, 0.0)[kind]
         if kind == GLOW:
+            # Чёрная основа: внешний свет не выбеливает неон.
+            shader.inputs["Base Color"].default_value = (0, 0, 0, 1)
+            shader.inputs["Specular IOR Level"].default_value = 0.0
             links.new(texture.outputs["Color"], shader.inputs["Emission Color"])
             shader.inputs["Emission Strength"].default_value = GLOW_STRENGTH
+        else:
+            links.new(texture.outputs["Color"], shader.inputs["Base Color"])
         result.append(material)
     return result

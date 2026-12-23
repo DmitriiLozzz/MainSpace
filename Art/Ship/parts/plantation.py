@@ -11,7 +11,7 @@ def _ivy(b, x, y, z, length, rnd):
     b.tube(points, 0.025, "leaf", seg=5)
     for i, (px, py, pz) in enumerate(points[1:]):
         for s in (-1, 1):
-            b.ball((px + s * 0.09, py - 0.05, pz + 0.05), (0.2, 0.07, 0.15), rnd.choice(("leaf", "leaf_light")), seg=8, rot=(0, s * 35, 0))
+            b.ball((px + s * 0.09, py - 0.05, pz + 0.05), (0.2, 0.07, 0.15), rnd.choice(("leaf", "leaf_light")), seg=6, rot=(0, s * 35, 0))
 
 
 def _tank(b, x, y):
@@ -51,33 +51,33 @@ def build(ctx):
             b.box((x, 0.46, 0.62 + i * 0.16), (1.2, 0.05, 0.06), "steel", r=0.015)
     # Передний уступ, ниже.
     low = pots[0][2] - 0.62
-    b.box((0, -0.95, (floor + low) / 2 + 0.02), (5.5, 1.16, low - floor + 0.04), "steel", r=0.06)
-    b.tube([(-2.7, -1.54, low - 0.03), (2.7, -1.54, low - 0.03)], 0.03, "green_glow", seg=6)
+    b.box((0, -0.65, (floor + low) / 2 + 0.02), (5.5, 1.1, low - floor + 0.04), "steel", r=0.06)
+    b.tube([(-2.7, -1.21, low - 0.03), (2.7, -1.21, low - 0.03)], 0.03, "green_glow", seg=6)
     for i, point in enumerate(pots):
         kit.pot(b, point)
         x, y, z = point
         b.ball((x, y - 0.5, z - 0.3), (0.14, 0.08, 0.14), ("pink", "cyan", "amber")[i % 3], seg=8)
     # Полив: труба над задним рядом и капельницы.
     for z, row in ((2.36, pots[3:]), (1.16, pots[:3])):
-        back = row[0][1] + 0.62
+        back = row[0][1] + 0.52
         b.tube([(-2.62, back, z), (2.62, back, z)], 0.05, "brass", seg=8, balls=True)
         for x, y, soil in row:
             b.tube([(x + 0.3, back, z), (x + 0.3, y + 0.28, z), (x + 0.28, y + 0.22, soil + 0.1)], 0.028, "brass", seg=6)
     for s in (-1, 1):
-        b.tube([(s * 2.62, 1.62, 2.36), (s * 2.62, 1.62, top)], 0.05, "brass", seg=8)
-        b.tube([(s * 2.62, -0.33, 1.16), (s * 2.62, -0.40, low)], 0.05, "brass", seg=8)
+        b.tube([(s * 2.62, 1.52, 2.36), (s * 2.62, 1.52, top)], 0.05, "brass", seg=8)
+        b.tube([(s * 2.62, -0.13, 1.16), (s * 2.62, -0.2, low)], 0.05, "brass", seg=8)
     # Фитолампы.
     for x, y in ((-1.55, 0.35), (1.55, 0.35)):
         for dx in (-0.55, 0.55):
             b.tube([(x + dx, y, 3.72), (x + dx, y, 4.07)], 0.02, "steel", seg=5)
         b.box((x, y, 3.68), (1.9, 0.42, 0.13), "light_metal", r=0.05)
         b.box((x, y, 3.60), (1.7, 0.26, 0.07), "pink", r=0.03)
-    _tank(b, 2.72, 0.05)
+    _tank(b, 2.7, 0.18)
     for x, y, length in ((-2.92, -0.9, 1.5), (-2.78, 0.0, 1.0), (-2.9, 1.0, 1.7), (2.92, -0.9, 1.3), (2.8, 0.9, 1.0), (0.0, 1.55, 0.35)):
         _ivy(b, x, y, 3.98, length, rnd)
     # Мешки с семенами и лейка на полу.
-    _can(b, -0.95, -1.35, low + 0.03)
-    for x, y, s in ((-2.76, 0.0, 1.0),):
+    _can(b, -1.7, -1.5, floor)
+    for x, y, s in ((-2.66, -1.45, 1.0),):
         b.ball((x, y, floor + 0.28), (0.52, 0.5, 0.6), "rope", seg=12)
         b.ball((x, y, floor + 0.62), (0.3, 0.3, 0.16), "leaf_light", seg=10)
-    kit.entry(b, (*ctx.room["entry"][:2], low + 0.03), "green_glow")
+    kit.entry(b, ctx.room["entry"], "green_glow")

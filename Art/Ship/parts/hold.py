@@ -27,7 +27,7 @@ def _awning(b):
         with b.at((x, -0.72, z), (22, 0, 0)):
             b.box((0, 0, 0), (w, 1.25, 0.07), color, r=0.02)
         b.cyl((x, -1.30, z - 0.27), w / 2, 0.06, color, axis="Y", bevel=0.02, seg=14)
-        b.box((x, -1.30, z - 0.19), (w, 0.06, 0.16), color, r=0.02)
+        b.box((x, -1.285, z - 0.19), (w, 0.05, 0.16), color, r=0.02)
     for x in (-1.9, 1.9):
         b.cyl((x, -0.95, 1.72), 0.055, 2.05, "brass", seg=10)
 
