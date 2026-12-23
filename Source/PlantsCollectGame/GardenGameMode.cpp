@@ -1,13 +1,14 @@
 #include "GardenGameMode.h"
 
 #include "ArenaActor.h"
+#include "CabinActor.h"
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "GardenSubsystem.h"
 #include "SBattleWidget.h"
-#include "SGardenWidget.h"
+#include "SCabinWidget.h"
 #include "Widgets/SOverlay.h"
 
 AGardenGameMode::AGardenGameMode()
@@ -27,7 +28,9 @@ void AGardenGameMode::BeginPlay()
 	}
 
 	AArenaActor* Arena = GetWorld()->SpawnActor<AArenaActor>();
+	ACabinActor* Cabin = GetWorld()->SpawnActor<ACabinActor>(ACabinActor::Place, FRotator::ZeroRotator);
 	const TWeakObjectPtr<AArenaActor> WeakArena = Arena;
+	const TWeakObjectPtr<ACabinActor> WeakCabin = Cabin;
 	const TWeakObjectPtr<UGardenSubsystem> WeakGarden = Garden;
 	const auto ShowInBattle = [WeakGarden](bool bBattleScreen)
 	{
@@ -38,13 +41,13 @@ void AGardenGameMode::BeginPlay()
 		});
 	};
 	Screen = SNew(SOverlay)
-		+ SOverlay::Slot()[SNew(SGardenWidget).Garden(WeakGarden).Visibility(ShowInBattle(false))]
+		+ SOverlay::Slot()[SNew(SCabinWidget).Garden(WeakGarden).Cabin(WeakCabin).Visibility(ShowInBattle(false))]
 		+ SOverlay::Slot()[SNew(SBattleWidget).Garden(WeakGarden).Arena(WeakArena).Visibility(ShowInBattle(true))];
 	Viewport->AddViewportWidgetContent(Screen.ToSharedRef());
 
 	if (APlayerController* Player = GetWorld()->GetFirstPlayerController())
 	{
-		Player->SetViewTarget(Arena);
+		Player->SetViewTarget(Cabin);
 		Player->SetShowMouseCursor(true);
 		Player->SetInputMode(FInputModeUIOnly());
 	}

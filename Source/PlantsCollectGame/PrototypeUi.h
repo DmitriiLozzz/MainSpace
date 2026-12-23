@@ -1,8 +1,10 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "GardenSubsystem.h"
 #include "GardenTypes.h"
 #include "Styling/CoreStyle.h"
+#include "UObject/WeakObjectPtr.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Text/STextBlock.h"
 
@@ -34,6 +36,26 @@ namespace PrototypeUi
 				.Font(FCoreStyle::GetDefaultFontStyle("Bold", 18))
 				.AutoWrapText(true)
 			];
+	}
+
+	/** Button that gives a command to the garden. */
+	inline TSharedRef<SWidget> Command(TWeakObjectPtr<UGardenSubsystem> Garden, TAttribute<FText> Label, TAttribute<bool> Enabled, TFunction<void(UGardenSubsystem&)> OnCommand)
+	{
+		return Button(Label, Enabled, [Garden, OnCommand]()
+		{
+			if (UGardenSubsystem* Target = Garden.Get())
+			{
+				OnCommand(*Target);
+			}
+		});
+	}
+
+	using FGardenAction = TFunction<FString(FGardenState&, FRandomStream&)>;
+
+	/** Button that runs one of the actions from GardenRules. */
+	inline TSharedRef<SWidget> Action(TWeakObjectPtr<UGardenSubsystem> Garden, TAttribute<FText> Label, TAttribute<bool> Enabled, FGardenAction OnAction)
+	{
+		return Command(Garden, Label, Enabled, [OnAction](UGardenSubsystem& Target) { Target.Run(OnAction); });
 	}
 
 	/** Dark background shade of a rarity. */
