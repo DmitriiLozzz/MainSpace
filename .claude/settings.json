@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash",
+      "PowerShell",
+      "Edit",
+      "Write",
+      "NotebookEdit",
+      "WebSearch",
+      "WebFetch",
+      "Agent",
+      "Skill",
+      "mcp__unreal-mcp"
+    ],
+    "deny": [
+      "Edit(**/*.uasset)",
+      "Edit(**/*.umap)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/check.sh\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  },
+  "enabledPlugins": {
+    "unreal-engine-skills-for-claude-code@claude-plugins-official": true,
+    "project-panel@plants-collect-game": true
+  },
+  "extraKnownMarketplaces": {
+    "plants-collect-game": {
+      "source": {
+        "source": "github",
+        "repo": "DmitriiLozzz/MainSpace"
+      }
+    }
+  }
+}

@@ -1,0 +1,21 @@
+root = true
+
+[*]
+charset = utf-8
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{h,cpp,cs,uproject,uplugin}]
+indent_style = tab
+indent_size = 4
+
+[*.{py,ps1}]
+indent_style = space
+indent_size = 4
+
+[*.{json,sh}]
+indent_style = space
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
