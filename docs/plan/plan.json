@@ -10,10 +10,11 @@
   "lessons": [],
   "tech": {
     "id": "tech",
-    "state": "work",
+    "state": "ready",
     "branch": "task/b842-tech",
     "local": false,
-    "session": "session_01KiiAr4hke2gGRMYXnExyjk"
+    "session": "session_01KiiAr4hke2gGRMYXnExyjk",
+    "merged": "6686a2342edd5a8c8514060b38e6c9f55e0f6025"
   },
   "advisor": {
     "id": "advisor",
@@ -29,7 +30,38 @@
     "name": "Установка UE 5.9",
     "goal": "На компьютере заказчика с Windows стоит Unreal Engine 5.9. Проект остаётся на UE 5.7."
   },
-  "stages": [],
+  "stages": [
+    {
+      "title": "Установка UE 5.9",
+      "tasks": [
+        {
+          "id": "1-1",
+          "title": "Инструкция по установке UE 5.9",
+          "area": "Документы",
+          "level": "normal",
+          "goal": "По короткой пошаговой инструкции на русском заказчик сам ставит UE 5.9 на Windows рядом с UE 5.7, проект не задет",
+          "files": [
+            "docs/UE59-USTANOVKA.md"
+          ],
+          "after": [],
+          "done_when": [
+            "Есть шаги: Epic Games Launcher, выбор версии 5.9, место на диске, первый запуск редактора без открытия проекта",
+            "Есть раздел про Visual Studio для C++",
+            "Есть частые ошибки установки с решениями",
+            "Есть предупреждение: проект в 5.9 не открывать, на конвертацию не соглашаться, UE 5.7 не удалять",
+            "Непроверенные версии и размеры помечены как непроверенные, у проверенных есть источник",
+            "PlantsCollectGame.uproject, Source, Config, Content не изменены"
+          ],
+          "state": "planning",
+          "returns": 0,
+          "note": "",
+          "checked": "",
+          "reviewers": [],
+          "need": false
+        }
+      ]
+    }
+  ],
   "finished": "",
   "opened": [
     "session_01KiiAr7cQzMaq41YArEXGMb",
