@@ -52,21 +52,19 @@
             "Непроверенные версии и размеры помечены как непроверенные, у проверенных есть источник",
             "PlantsCollectGame.uproject, Source, Config, Content не изменены"
           ],
-          "state": "review",
+          "state": "approved",
           "returns": 0,
           "note": "",
-          "checked": "",
-          "reviewers": [
-            {
-              "session": "session_01KiiAr5FZpcLwmimpincnW3",
-              "ok": false
-            }
-          ],
+          "checked": "a8806ad65f60e208fe2f50b9bcfd5d6183c680f6",
+          "reviewers": [],
           "need": false,
           "hired": "normal",
           "branch": "task/3e55-1-1",
           "session": "session_01KiiAr8ci8FeBxPXvBkonHY",
-          "plan_ok": true
+          "plan_ok": true,
+          "judges": [
+            "session_01KiiAr5FZpcLwmimpincnW3"
+          ]
         }
       ]
     }
