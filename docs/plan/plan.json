@@ -57,7 +57,10 @@
           "note": "",
           "checked": "",
           "reviewers": [],
-          "need": false
+          "need": false,
+          "hired": "normal",
+          "branch": "task/3e55-1-1",
+          "session": "session_01KiiAr8ci8FeBxPXvBkonHY"
         }
       ]
     }
@@ -65,7 +68,8 @@
   "finished": "",
   "opened": [
     "session_01KiiAr7cQzMaq41YArEXGMb",
-    "session_01KiiAr4hke2gGRMYXnExyjk"
+    "session_01KiiAr4hke2gGRMYXnExyjk",
+    "session_01KiiAr8ci8FeBxPXvBkonHY"
   ],
   "asked": "Установи UE 5.9",
   "final": "",
