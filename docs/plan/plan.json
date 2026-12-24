@@ -24,9 +24,38 @@
     "name": "Ответ на 2 + 2",
     "goal": "2 + 2 = ?"
   },
-  "stages": [],
+  "stages": [
+    {
+      "title": "Ответ",
+      "tasks": [
+        {
+          "id": "1-1",
+          "title": "Записать ответ на 2 + 2",
+          "area": "Документы",
+          "level": "simple",
+          "goal": "В проекте лежит короткий файл с вопросом заказчика и верным ответом",
+          "files": [
+            "docs/answer.md"
+          ],
+          "after": [],
+          "done_when": [
+            "docs/answer.md содержит «2 + 2 = 4»",
+            "python3 -c \"assert 2 + 2 == 4\" проходит"
+          ],
+          "state": "waiting",
+          "returns": 0,
+          "note": "",
+          "checked": ""
+        }
+      ]
+    }
+  ],
   "finished": "",
   "opened": [
     "session_01KiiAr6d5ewC8dubVcSRz9s"
-  ]
+  ],
+  "final": "",
+  "final_session": "",
+  "recheck": "",
+  "solo": false
 }
