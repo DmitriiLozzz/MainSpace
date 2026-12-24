@@ -42,10 +42,37 @@
             "docs/answer.md содержит «2 + 2 = 4»",
             "python3 -c \"assert 2 + 2 == 4\" проходит"
           ],
-          "state": "waiting",
+          "state": "cancelled",
+          "returns": 0,
+          "note": "Заменена: пользователь добавил 2 + 3",
+          "checked": "",
+          "reviewers": [],
+          "need": false,
+          "checking": false
+        },
+        {
+          "id": "1-2",
+          "title": "Записать ответы на 2 + 2 и 2 + 3",
+          "area": "Документы",
+          "level": "simple",
+          "goal": "В проекте лежит короткий файл с обоими вопросами заказчика (2 + 2 = ? и добавленный им позже 2 + 3) и верными ответами",
+          "files": [
+            "docs/answer.md"
+          ],
+          "after": [],
+          "done_when": [
+            "docs/answer.md содержит «2 + 2 = 4»",
+            "docs/answer.md содержит «2 + 3 = 5»",
+            "python3 -c \"assert 2 + 2 == 4 and 2 + 3 == 5\" проходит"
+          ],
+          "state": "work",
           "returns": 0,
           "note": "",
-          "checked": ""
+          "checked": "",
+          "reviewers": [],
+          "need": false,
+          "checking": false,
+          "plan_ok": true
         }
       ]
     }
