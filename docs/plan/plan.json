@@ -58,5 +58,7 @@
   "final_session": "",
   "recheck": "",
   "solo": false,
-  "paused": "Не надо"
+  "paused": "Не надо",
+  "archived": [],
+  "kept": []
 }
