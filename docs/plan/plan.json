@@ -10,7 +10,10 @@
   "lessons": [],
   "tech": {
     "id": "tech",
-    "state": "new"
+    "state": "work",
+    "branch": "task/3797-tech",
+    "local": false,
+    "session": "session_01KiiAr4reBGHL8tW8BhH1pZ"
   },
   "advisor": {
     "id": "advisor",
@@ -21,5 +24,8 @@
     "goal": "2 + 2 = ?"
   },
   "stages": [],
-  "finished": ""
+  "finished": "",
+  "opened": [
+    "session_01KiiAr4reBGHL8tW8BhH1pZ"
+  ]
 }
