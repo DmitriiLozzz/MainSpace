@@ -82,6 +82,9 @@
   "final_session": "",
   "recheck": "",
   "archived": [
-    "session_01KiiAr7bqGxAjePhd5PcRed"
-  ]
+    "session_01KiiAr7bqGxAjePhd5PcRed",
+    "session_01KiiAr8ci8FeBxPXvBkonHY",
+    "session_01KiiAr5FZpcLwmimpincnW3"
+  ],
+  "paused": "Ждём, когда заказчик поставит UE 5.9 по инструкции и подтвердит запуск редактора"
 }
