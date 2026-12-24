@@ -56,7 +56,12 @@
           "returns": 0,
           "note": "",
           "checked": "",
-          "reviewers": [],
+          "reviewers": [
+            {
+              "session": "session_01KiiAr5FZpcLwmimpincnW3",
+              "ok": false
+            }
+          ],
           "need": false,
           "hired": "normal",
           "branch": "task/3e55-1-1",
@@ -71,7 +76,8 @@
     "session_01KiiAr7cQzMaq41YArEXGMb",
     "session_01KiiAr4hke2gGRMYXnExyjk",
     "session_01KiiAr8ci8FeBxPXvBkonHY",
-    "session_01KiiAr7bqGxAjePhd5PcRed"
+    "session_01KiiAr7bqGxAjePhd5PcRed",
+    "session_01KiiAr5FZpcLwmimpincnW3"
   ],
   "asked": "Установи UE 5.9",
   "final": "",
