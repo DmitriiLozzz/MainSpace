@@ -10,10 +10,11 @@
   "lessons": [],
   "tech": {
     "id": "tech",
-    "state": "work",
+    "state": "ready",
     "branch": "task/cefe-tech",
     "local": false,
-    "session": "session_01KiiAr6d5ewC8dubVcSRz9s"
+    "session": "session_01KiiAr6d5ewC8dubVcSRz9s",
+    "merged": "2e4bc5b4b3acf92c260069c0e8181707e08c7247"
   },
   "advisor": {
     "id": "advisor",
