@@ -24,9 +24,38 @@
     "name": "Ответ 2 + 2",
     "goal": "2 + 2 = ?"
   },
-  "stages": [],
+  "stages": [
+    {
+      "title": "Ответ",
+      "tasks": [
+        {
+          "id": "1-1",
+          "title": "Записать ответ на 2 + 2",
+          "area": "Документы",
+          "level": "simple",
+          "goal": "В docs/otvet.md записан верный ответ на вопрос заказчика «2 + 2 = ?»",
+          "files": [
+            "docs/otvet.md"
+          ],
+          "after": [],
+          "done_when": [
+            "В docs/otvet.md есть строка «2 + 2 = 4»",
+            "Другие файлы не изменены"
+          ],
+          "state": "waiting",
+          "returns": 0,
+          "note": "",
+          "checked": ""
+        }
+      ]
+    }
+  ],
   "finished": "",
   "opened": [
     "session_01KiiAr4reBGHL8tW8BhH1pZ"
-  ]
+  ],
+  "final": "",
+  "final_session": "",
+  "recheck": "",
+  "solo": false
 }
