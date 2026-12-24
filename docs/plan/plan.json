@@ -10,7 +10,10 @@
   "lessons": [],
   "tech": {
     "id": "tech",
-    "state": "new"
+    "state": "work",
+    "branch": "task/b842-tech",
+    "local": false,
+    "session": "session_01KiiAr4hke2gGRMYXnExyjk"
   },
   "advisor": {
     "id": "advisor",
@@ -29,7 +32,8 @@
   "stages": [],
   "finished": "",
   "opened": [
-    "session_01KiiAr7cQzMaq41YArEXGMb"
+    "session_01KiiAr7cQzMaq41YArEXGMb",
+    "session_01KiiAr4hke2gGRMYXnExyjk"
   ],
   "asked": "Установи UE 5.9",
   "final": "",
