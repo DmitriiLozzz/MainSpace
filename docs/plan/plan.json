@@ -1,0 +1,25 @@
+{
+  "goal": "2 + 2 = ?",
+  "base": "claude/sharp-euler-q8jdq2",
+  "conductor": false,
+  "parallel": 3,
+  "check": "",
+  "workers": "sessions",
+  "lead": "session_01KiiAr6ym6krEZrRuzYjxbk",
+  "start": "2ffd7c899430a14ef62b34e731ca80e493cdd201",
+  "lessons": [],
+  "tech": {
+    "id": "tech",
+    "state": "new"
+  },
+  "advisor": {
+    "id": "advisor",
+    "state": "off"
+  },
+  "title": {
+    "name": "Ответ на 2 + 2",
+    "goal": "2 + 2 = ?"
+  },
+  "stages": [],
+  "finished": ""
+}
