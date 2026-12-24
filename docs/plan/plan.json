@@ -72,14 +72,18 @@
           "reviewers": [],
           "need": false,
           "checking": false,
-          "plan_ok": true
+          "plan_ok": true,
+          "hired": "simple",
+          "branch": "task/7402-1-2",
+          "session": "session_01KiiAr8WLQK5Z6DkQ9S985q"
         }
       ]
     }
   ],
   "finished": "",
   "opened": [
-    "session_01KiiAr6d5ewC8dubVcSRz9s"
+    "session_01KiiAr6d5ewC8dubVcSRz9s",
+    "session_01KiiAr8WLQK5Z6DkQ9S985q"
   ],
   "final": "",
   "final_session": "",
