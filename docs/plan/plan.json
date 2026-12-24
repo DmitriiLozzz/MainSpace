@@ -1,5 +1,5 @@
 {
-  "goal": "Установи UE 5.9",
+  "goal": "На компьютере заказчика с Windows стоит Unreal Engine 5.9. Проект остаётся на UE 5.7.",
   "base": "claude/laughing-dijkstra-y82mty",
   "conductor": true,
   "parallel": 3,
@@ -14,19 +14,25 @@
   },
   "advisor": {
     "id": "advisor",
-    "state": "work",
+    "state": "ready",
     "first": true,
     "branch": "task/0d4b-advisor",
     "session": "session_01KiiAr7cQzMaq41YArEXGMb",
-    "rounds": 0
+    "rounds": 1,
+    "merged": "5990775113f8d78c43a712bc1d4b51d90eb2625b",
+    "need": false
   },
   "title": {
     "name": "Установка UE 5.9",
-    "goal": "Установи UE 5.9"
+    "goal": "На компьютере заказчика с Windows стоит Unreal Engine 5.9. Проект остаётся на UE 5.7."
   },
   "stages": [],
   "finished": "",
   "opened": [
     "session_01KiiAr7cQzMaq41YArEXGMb"
-  ]
+  ],
+  "asked": "Установи UE 5.9",
+  "final": "",
+  "final_session": "",
+  "recheck": ""
 }
