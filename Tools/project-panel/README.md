@@ -7,5 +7,5 @@
 ## Установка
 
 ```
-/plugin install project-panel --marketplace DmitriiLozzz/PlantsCollectGame
+/plugin install project-panel --marketplace DmitriiLozzz/MainSpace
 ```
