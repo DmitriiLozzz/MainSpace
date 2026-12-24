@@ -1,0 +1,25 @@
+{
+  "goal": "2 + 2 = ?",
+  "base": "claude/jolly-allen-ljm4mj",
+  "conductor": false,
+  "parallel": 3,
+  "check": "",
+  "workers": "sessions",
+  "lead": "session_01KiiAr7jX8ZY4V7RZT5agF6",
+  "start": "5fa6ddac955b21980e6eab108aa3c4daef4431ac",
+  "lessons": [],
+  "tech": {
+    "id": "tech",
+    "state": "new"
+  },
+  "advisor": {
+    "id": "advisor",
+    "state": "off"
+  },
+  "title": {
+    "name": "Ответ 2 + 2",
+    "goal": "2 + 2 = ?"
+  },
+  "stages": [],
+  "finished": ""
+}
