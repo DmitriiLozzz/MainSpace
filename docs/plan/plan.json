@@ -52,12 +52,16 @@
             "Непроверенные версии и размеры помечены как непроверенные, у проверенных есть источник",
             "PlantsCollectGame.uproject, Source, Config, Content не изменены"
           ],
-          "state": "planning",
+          "state": "work",
           "returns": 0,
           "note": "",
           "checked": "",
           "reviewers": [],
-          "need": false
+          "need": false,
+          "hired": "normal",
+          "branch": "task/3e55-1-1",
+          "session": "session_01KiiAr8ci8FeBxPXvBkonHY",
+          "plan_ok": true
         }
       ]
     }
@@ -65,10 +69,15 @@
   "finished": "",
   "opened": [
     "session_01KiiAr7cQzMaq41YArEXGMb",
-    "session_01KiiAr4hke2gGRMYXnExyjk"
+    "session_01KiiAr4hke2gGRMYXnExyjk",
+    "session_01KiiAr8ci8FeBxPXvBkonHY",
+    "session_01KiiAr7bqGxAjePhd5PcRed"
   ],
   "asked": "Установи UE 5.9",
   "final": "",
   "final_session": "",
-  "recheck": ""
+  "recheck": "",
+  "archived": [
+    "session_01KiiAr7bqGxAjePhd5PcRed"
+  ]
 }
