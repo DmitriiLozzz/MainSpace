@@ -52,7 +52,7 @@
             "Непроверенные версии и размеры помечены как непроверенные, у проверенных есть источник",
             "PlantsCollectGame.uproject, Source, Config, Content не изменены"
           ],
-          "state": "approved",
+          "state": "merged",
           "returns": 0,
           "note": "",
           "checked": "a8806ad65f60e208fe2f50b9bcfd5d6183c680f6",
